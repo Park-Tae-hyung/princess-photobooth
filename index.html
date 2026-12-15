@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>천안여고 AI 박람회 · 픽셀 공주 포토부스</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1540; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; cursor: pointer; }
+  video { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="천안여고 AI 박람회 픽셀 공주 포토부스. 스페이스바, 엔터, 페이지 다운 또는 프레젠터 버튼으로 촬영합니다."></canvas>
+<video id="v" playsinline muted autoplay></video>
+<script>
+'use strict';
+const cv = document.getElementById('c'), g = cv.getContext('2d'), video = document.getElementById('v');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = cv.width = Math.round(innerWidth * DPR); H = cv.height = Math.round(innerHeight * DPR);
+  g.imageSmoothingEnabled = false;
+  buildTitle();
+}
+addEventListener('resize', resize);
+
+// ---------- helpers ----------
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const PAL = { y: '#ffd34d', o: '#c98a1c', d: '#8a5a12', l: '#fff3a8', w: '#ffffff', r: '#ff4f8b', R: '#b8205a', b: '#5ad1ff', B: '#2a7fc0', p: '#ff9fd6', P: '#e5619e', k: '#3a1d4a', g: '#8ef0b0' };
+/** draw a char-bitmap; rows are centred on the widest row */
+function bitmap(x, ctx, rows, ox, oy) {
+  const n = Math.max(...rows.map(r => r.length));
+  rows.forEach((r, j) => { const pad = (n - r.length) >> 1; [...r].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(ox + pad + i, oy + j, 1, 1); } }); });
+  return n;
+}
+
+// ---------- pixel text (system Korean font, thresholded into hard pixels) ----------
+function pixelText(str, size, bands, outline = '#3a1d4a', shadow = '#140c30') {
+  const font = `900 ${size}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  const [m, mx] = mk(1, 1); mx.font = font;
+  const w = Math.ceil(mx.measureText(str).width) + 2, h = Math.ceil(size * 1.35);
+  const [t, tx] = mk(w, h); tx.font = font; tx.textBaseline = 'middle'; tx.fillStyle = '#fff'; tx.fillText(str, 1, h / 2 + 1);
+  const a = tx.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 120;
+  let top = h, bot = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) { top = Math.min(top, y); bot = Math.max(bot, y); }
+  const [o, ox] = mk(w + 4, h + 4);
+  for (let y = -2; y < h + 2; y++) for (let x = -2; x < w + 2; x++) {
+    let col = null;
+    if (on(x, y)) {
+      const f = (y - top) / Math.max(1, bot - top), i = Math.min(bands.length - 1, Math.floor(f * bands.length));
+      col = !on(x, y - 1) ? '#ffffff' : bands[i];
+    } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) || on(x - 1, y - 1) || on(x + 1, y + 1) || on(x - 1, y + 1) || on(x + 1, y - 1)) col = outline;
+    else if (on(x - 2, y - 2) || on(x - 1, y - 2) || on(x - 2, y - 1)) col = shadow;
+    if (col) { ox.fillStyle = col; ox.fillRect(x + 2, y + 2, 1, 1); }
+  }
+  return o;
+}
+const CROWN = ['..r...r...r..', '.rwr.rwr.rwr.', '..y..yyy..y..', 'y.yy.yyy.yy.y', 'yyyyyyyyyyyyy', 'ybyyyryyyryby', 'yyyyyyyyyyyyy', 'ooooooooooooo'];
+let TITLE = null, SUB = null, HINT = null, K = 1;
+function buildTitle() {
+  const t = pixelText('천안여고 AI 박람회', 18, ['#fff3a8', '#ffd34d', '#ffb347', '#ff8fc8']);
+  const [c, x] = mk(t.width + 40, Math.max(t.height, 12));
+  bitmap(x, x, CROWN, 1, (c.height - 8) >> 1); x.drawImage(t, 18, 0); bitmap(x, x, CROWN, c.width - 15, (c.height - 8) >> 1);
+  TITLE = c;
+  SUB = pixelText('✦ 픽셀 프린세스 포토부스 ✦', 11, ['#ffe0f4', '#ffb4e0', '#d99cff']);
+  HINT = pixelText('리모컨 버튼 · 스페이스바 · 화면 클릭 → 3초 뒤 찰칵!', 10, ['#ffffff', '#d8f0ff'], '#1d2a60');
+  K = Math.max(2, Math.floor(W * 0.62 / TITLE.width));
+}
+
+// ---------- background: the pixelcore loop (96 frames, 12 fps) ----------
+const BG = [], BG_N = 96;
+for (let i = 0; i < BG_N; i++) { const im = new Image(); im.src = `assets/bg/f_${String(i).padStart(5, '0')}.png`; BG.push(im); }
+const STARS = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd() * 0.42, p: rnd() * 6, s: rnd() < 0.25 ? 2 : 1 }));
+const PETALS = Array.from({ length: 22 }, () => ({ x: rnd(), y: rnd(), v: 0.02 + rnd() * 0.03, p: rnd() * 6, c: rnd() < 0.5 ? '#ffb4e0' : '#fff3a8' }));
+function drawBackground(t) {
+  const im = BG[Math.floor(t * 12) % BG_N];
+  const s = Math.max(W / 480, H / 270), bw = 480 * s, bh = 270 * s;
+  if (im.complete && im.naturalWidth) g.drawImage(im, (W - bw) / 2, (H - bh) / 2, bw, bh);
+  else { g.fillStyle = '#2b2360'; g.fillRect(0, 0, W, H); }
+  const u = Math.max(2, Math.round(s));
+  for (const st of STARS) {
+    const b = Math.sin(t * 2 + st.p * 3);
+    if (b < -0.3) continue;
+    const x = Math.round(st.x * W / u) * u, y = Math.round(st.y * H / u) * u;
+    g.fillStyle = b > 0.6 ? '#ffffff' : '#c8c0ff'; g.fillRect(x, y, u * st.s, u * st.s);
+    if (b > 0.85) { g.fillStyle = '#fff3a8'; g.fillRect(x - u, y, u, u); g.fillRect(x + u * st.s, y, u, u); g.fillRect(x, y - u, u, u); g.fillRect(x, y + u * st.s, u, u); }
+  }
+  for (const p of PETALS) {
+    const y = ((p.y + t * p.v) % 1.1) - 0.05, x = p.x + Math.sin(t * 0.8 + p.p) * 0.02;
+    g.fillStyle = p.c; g.fillRect(Math.round(x * W / u) * u, Math.round(y * H / u) * u, u * 2, u);
+  }
+}
+
+// ---------- the princess: photo -> pixel art ----------
+const PW = 56, PH = 72, BR = 6, PLATE = 10, FW = PW + BR * 2, FH = PH + BR * 2 + PLATE;
+function kmeans(px, k) {
+  const n = px.length / 3, idx = [...Array(n).keys()].sort((a, b) => (px[a * 3] + px[a * 3 + 1] + px[a * 3 + 2]) - (px[b * 3] + px[b * 3 + 1] + px[b * 3 + 2]));
+  let C = Array.from({ length: k }, (_, i) => { const j = idx[Math.floor((i + 0.5) * n / k)] * 3; return [px[j], px[j + 1], px[j + 2]]; });
+  const lab = new Uint8Array(n);
+  for (let it = 0; it < 8; it++) {
+    const S = C.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < n; i++) {
+      let best = 0, bd = 1e9;
+      for (let c = 0; c < k; c++) { const dr = px[i * 3] - C[c][0], dg = px[i * 3 + 1] - C[c][1], db = px[i * 3 + 2] - C[c][2], d = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11; if (d < bd) { bd = d; best = c; } }
+      lab[i] = best; const s = S[best]; s[0] += px[i * 3]; s[1] += px[i * 3 + 1]; s[2] += px[i * 3 + 2]; s[3]++;
+    }
+    C = C.map((c, i) => S[i][3] ? [S[i][0] / S[i][3], S[i][1] / S[i][3], S[i][2] / S[i][3]] : c);
+  }
+  return { C, lab };
+}
+const TIARA = ['w', 'lrl', 'y.yry.y', 'lbl.yyyyy.lbl', 'yyyyyyyyyyyyyyyyy', 'yoyoyoyoyoyoyoyoyoy'];
+function princess(no) {
+  // 1. the photo, mirrored, cropped to the guide (3:4 portrait from the centre), softly averaged down in two steps
+  const vw = video.videoWidth, vh = video.videoHeight, ch = vh * 0.92, cw = ch * PW / PH;
+  const [m, mx] = mk(PW * 4, PH * 4);
+  mx.imageSmoothingEnabled = true; mx.filter = 'contrast(1.15) saturate(1.35) brightness(1.06)';
+  mx.translate(PW * 4, 0); mx.scale(-1, 1);
+  mx.drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, PW * 4, PH * 4);
+  const [p, px] = mk(PW, PH); px.imageSmoothingEnabled = true; px.drawImage(m, 0, 0, PW, PH);
+  const img = px.getImageData(0, 0, PW, PH), d = img.data;
+  // 2. a pastel castle glow outside the face oval hides whatever room is behind
+  const rgb = new Float32Array(PW * PH * 3);
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const i = y * PW + x, ex = (x - PW / 2) / (PW * 0.5), ey = (y - PH * 0.47) / (PH * 0.56), r = Math.sqrt(ex * ex + ey * ey);
+    const f = Math.min(1, Math.max(0, (r - 0.82) / 0.22)), stripe = ((x + y) >> 2) % 2;
+    const bg = y < PH * 0.5 ? (stripe ? [255, 196, 228] : [236, 190, 255]) : (stripe ? [250, 210, 236] : [226, 200, 255]);
+    for (let c = 0; c < 3; c++) rgb[i * 3 + c] = d[i * 4 + c] * (1 - f) + bg[c] * f;
+  }
+  // 3. a small palette, so it reads as pixel art and still looks like the person
+  const { C, lab } = kmeans(rgb, 16);
+  for (let i = 0; i < PW * PH; i++) { const c = C[lab[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  px.putImageData(img, 0, 0);
+  // 4. the gown: puff sleeves, sweetheart neckline with lace, a necklace
+  const cx = PW / 2, y0 = Math.round(PH * 0.8);
+  for (let y = y0 - 6; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const dx = Math.abs(x + 0.5 - cx), gap = Math.max(0, 9 - (y - y0) * 1.1) + (dx < 3 && y < y0 + 3 ? 2 : 0);
+    const sleeve = Math.hypot(dx - 22, y - (y0 + 1)) < 8;
+    if (!sleeve && (y < y0 || dx < gap)) continue;
+    const shade = sleeve ? (Math.hypot(dx - 20, y - (y0 - 2)) < 4 ? '#ffd6ee' : (x < cx ? '#ff9fd6' : '#e5619e')) : ((x + (y >> 1)) % 7 === 0 ? '#ffd6ee' : x < cx - 4 ? '#ff9fd6' : x > cx + 8 ? '#c94a88' : '#f27fbf');
+    px.fillStyle = shade; px.fillRect(x, y, 1, 1);
+    if (!sleeve && Math.abs(dx - gap) < 1 && y % 2 === 0) { px.fillStyle = '#ffffff'; px.fillRect(x, y, 1, 1); }
+  }
+  for (let x = -7; x <= 7; x++) { px.fillStyle = Math.abs(x) % 2 ? '#fff3a8' : '#ffd34d'; px.fillRect(Math.round(cx + x), Math.round(y0 - 4 + x * x / 14), 1, 1); }
+  px.fillStyle = '#ff4f8b'; px.fillRect(cx - 1, y0 - 3, 2, 2); px.fillStyle = '#ffffff'; px.fillRect(cx - 1, y0 - 3, 1, 1);
+  // 5. the tiara on the head, then sparkles
+  bitmap(px, px, TIARA, Math.round(cx - 9.5), Math.round(PH * 0.03));
+  for (let s = 0; s < 4; s++) {
+    const sx = 3 + Math.floor(rnd() * (PW - 6)), sy = 3 + Math.floor(rnd() * PH * 0.3);
+    if (Math.abs(sx - cx) < 14) continue;
+    px.fillStyle = '#ffffff'; px.fillRect(sx, sy, 1, 1); px.fillStyle = '#fff3a8'; px.fillRect(sx - 1, sy, 1, 1); px.fillRect(sx + 1, sy, 1, 1); px.fillRect(sx, sy - 1, 1, 1); px.fillRect(sx, sy + 1, 1, 1);
+  }
+  return framed(p, no);
+}
+const DIGITS = { 0: ['yyy', 'y.y', 'y.y', 'y.y', 'yyy'], 1: ['.y.', 'yy.', '.y.', '.y.', 'yyy'], 2: ['yyy', '..y', 'yyy', 'y..', 'yyy'], 3: ['yyy', '..y', '.yy', '..y', 'yyy'], 4: ['y.y', 'y.y', 'yyy', '..y', '..y'], 5: ['yyy', 'y..', 'yyy', '..y', 'yyy'], 6: ['yyy', 'y..', 'yyy', 'y.y', 'yyy'], 7: ['yyy', '..y', '.y.', '.y.', '.y.'], 8: ['yyy', 'y.y', 'yyy', 'y.y', 'yyy'], 9: ['yyy', 'y.y', 'yyy', '..y', 'yyy'] };
+function framed(photo, no) {
+  const [c, x] = mk(FW, FH);
+  const ring = ['#5b2a4a', '#8a5a12', '#c98a1c', '#ffd34d', '#fff3a8', '#c98a1c'];
+  ring.forEach((col, i) => { x.fillStyle = col; x.fillRect(i, i, FW - i * 2, FH - i * 2); });
+  for (let i = 8; i < FW - 8; i += 4) { x.fillStyle = '#fff3a8'; x.fillRect(i, 3, 2, 1); x.fillRect(i, FH - 4, 2, 1); }
+  for (let j = 8; j < FH - 8; j += 4) { x.fillStyle = '#fff3a8'; x.fillRect(3, j, 1, 2); x.fillRect(FW - 4, j, 1, 2); }
+  x.fillStyle = '#5b2a4a'; x.fillRect(BR - 1, BR - 1, PW + 2, PH + 2);
+  x.drawImage(photo, BR, BR);
+  for (const [gx, gy] of [[1, 1], [FW - 6, 1], [1, FH - 6], [FW - 6, FH - 6]]) bitmap(x, x, ['.R.', 'RrR', 'Rrw', '.R.'].map(r => r), gx + 1, gy);
+  bitmap(x, x, ['.B.', 'BbB', '.B.'], (FW >> 1) - 1, 1);
+  // the name plate: a pink ribbon with a crown and the number
+  const py = BR + PH + 1;
+  x.fillStyle = '#e5619e'; x.fillRect(BR - 1, py, PW + 2, PLATE - 1);
+  x.fillStyle = '#ff9fd6'; x.fillRect(BR - 1, py, PW + 2, 2);
+  x.fillStyle = '#b8205a'; x.fillRect(BR - 1, py + PLATE - 2, PW + 2, 1);
+  const num = String(no).padStart(3, '0'), tw = 7 + num.length * 4, tx0 = (FW - tw) >> 1;
+  bitmap(x, x, ['y.y.y', 'yyyyy', 'yryry'], tx0, py + 3);
+  [...num].forEach((ch, i) => bitmap(x, x, DIGITS[ch].map(r => r.replace(/y/g, 'w')), tx0 + 7 + i * 4, py + 2));
+  return c;
+}
+
+// ---------- the floating frames ----------
+const MAX = 80, STORE = 'cayf-princess-v1';
+let frames = [], count = 0;
+function addFrame(sprite, no, fresh) {
+  const ang = rnd() * Math.PI * 2;
+  frames.push({ sprite, no, x: fresh ? W / 2 : rnd() * W, y: fresh ? H / 2 : H * 0.25 + rnd() * H * 0.6, vx: Math.cos(ang), vy: Math.sin(ang), ph: rnd() * 6, born: fresh ? now : -99, s: fresh ? 0 : 1 });
+  while (frames.length > MAX) frames.shift();
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify({ count, frames: frames.map(f => ({ no: f.no, url: f.sprite.toDataURL() })) })); } catch (e) { console.warn('save failed', e); }
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (!s) return;
+    count = s.count || 0;
+    for (const f of s.frames) { const im = new Image(); im.onload = () => { const [c, x] = mk(FW, FH); x.drawImage(im, 0, 0); addFrame(c, f.no, false); }; im.src = f.url; }
+  } catch (e) { console.warn('load failed', e); }
+}
+function shared() {  // one scale for all frames: together they cover about 40 % of the screen
+  const n = Math.max(1, frames.length);
+  return Math.max(0.9 * DPR, Math.min(H * 0.42 / FH, Math.sqrt(0.4 * W * H / (n * FW * FH))));
+}
+let S = 2;
+function updateFrames(dt) {
+  S += (shared() - S) * Math.min(1, dt * 2);
+  const sp = (22 + S * 5) * DPR, top = 0;
+  for (const f of frames) {
+    const age = now - f.born, hero = age < 2.6;
+    if (hero) { f.x += (W / 2 - f.x) * Math.min(1, dt * 6); f.y += (H * 0.55 - f.y) * Math.min(1, dt * 6); continue; }
+    const w = FW * S / 2, h = FH * S / 2;
+    f.x += f.vx * sp * dt; f.y += f.vy * sp * dt;
+    if (f.x < w) { f.x = w; f.vx = Math.abs(f.vx); } if (f.x > W - w) { f.x = W - w; f.vx = -Math.abs(f.vx); }
+    if (f.y < h + top) { f.y = h + top; f.vy = Math.abs(f.vy); } if (f.y > H - h) { f.y = H - h; f.vy = -Math.abs(f.vy); }
+  }
+  // soft push apart, so the gallery spreads over the whole screen
+  for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
+    const a = frames[i], b = frames[j], dx = b.x - a.x, dy = b.y - a.y, md = FW * S * 0.9, dd = Math.hypot(dx, dy) || 1;
+    if (dd < md) { const k = (md - dd) / md * dt * 1.5, nx = dx / dd, ny = dy / dd; a.vx -= nx * k; a.vy -= ny * k; b.vx += nx * k; b.vy += ny * k; }
+  }
+  for (const f of frames) { const m = Math.hypot(f.vx, f.vy) || 1; f.vx /= m; f.vy /= m; }
+}
+function drawFrames() {
+  for (const f of frames) {
+    const age = now - f.born, hero = H * 0.62 / FH;
+    let s = S;
+    if (age < 0.35) s = hero * (age / 0.35);
+    else if (age < 2.6) s = hero;
+    else if (age < 3.6) { const k = (age - 2.6); s = hero + (S - hero) * (k * k * (3 - 2 * k)); }
+    const bob = Math.sin(now * 1.6 + f.ph) * S * 1.5, w = FW * s, h = FH * s, x = Math.round(f.x - w / 2), y = Math.round(f.y - h / 2 + bob);
+    g.fillStyle = 'rgba(10,6,30,.35)'; g.fillRect(x + s * 2, y + s * 3, w, h);
+    g.drawImage(f.sprite, x, y, w, h);
+    if (age < 2.6) {  // the reveal: sparkles around the new princess and a banner
+      for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2 + now, r = (w * 0.62) + Math.sin(now * 5 + i) * s * 3, u = Math.max(3, Math.round(s * 1.5));
+        g.fillStyle = i % 2 ? '#fff3a8' : '#ffffff'; g.fillRect(Math.round(f.x + Math.cos(a) * r), Math.round(f.y + Math.sin(a) * r * 1.2), u, u);
+      }
+      const b = BANNER, k = Math.max(2, Math.floor(w * 1.1 / b.width));
+      g.drawImage(b, Math.round(f.x - b.width * k / 2), Math.round(y - b.height * k - s * 2), b.width * k, b.height * k);
+    }
+  }
+}
+let BANNER;
+
+// ---------- camera, countdown, capture ----------
+let state = 'idle', cdStart = 0, flash = 0, camErr = null;
+async function startCamera() {
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+    video.srcObject = st; await video.play();
+  } catch (e) { camErr = pixelText('카메라를 켤 수 없어요: 주소창에서 카메라 권한을 허용해 주세요', 10, ['#ffffff'], '#7a1030'); console.error(e); }
+}
+let AC = null;
+function beep(f, len, type = 'square', vol = 0.06) {
+  try {
+    AC = AC || new AudioContext(); const o = AC.createOscillator(), v = AC.createGain();
+    o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, AC.currentTime); v.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + len);
+    o.connect(v).connect(AC.destination); o.start(); o.stop(AC.currentTime + len);
+  } catch (e) { /* sound is optional */ }
+}
+function shoot() {
+  if (state !== 'idle' || !video.videoWidth) return;
+  state = 'count'; cdStart = now; beep(660, 0.12);
+}
+function capture() {
+  count++;
+  const sprite = princess(count);
+  flash = 1; [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => beep(f, 0.18, 'triangle', 0.08), i * 90));
+  addFrame(sprite, count, true); save();
+  state = 'idle';
+}
+function drawCamera() {
+  const counting = state === 'count', left = counting ? 3 - (now - cdStart) : 0;
+  if (counting && left <= 0) { capture(); return; }
+  const big = counting, vh = big ? H * 0.66 : H * 0.24, vw = vh * PW / PH;
+  const x = big ? (W - vw) / 2 : W - vw - H * 0.03, y = big ? H * 0.22 : H - vh - H * 0.03, u = Math.max(3, Math.round(vh / 90));
+  g.fillStyle = '#ffd34d'; g.fillRect(x - u * 2, y - u * 2, vw + u * 4, vh + u * 4);
+  g.fillStyle = '#5b2a4a'; g.fillRect(x - u, y - u, vw + u * 2, vh + u * 2);
+  if (video.videoWidth) {
+    const ch = video.videoHeight * 0.92, cw = ch * PW / PH;
+    g.save(); g.imageSmoothingEnabled = true; g.translate(x + vw, y); g.scale(-1, 1);
+    g.drawImage(video, (video.videoWidth - cw) / 2, (video.videoHeight - ch) / 2, cw, ch, 0, 0, vw, vh); g.restore();
+    // the face guide: a dotted oval where the face should be
+    g.fillStyle = 'rgba(255,243,168,.9)';
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; g.fillRect(Math.round(x + vw / 2 + Math.cos(a) * vw * 0.3), Math.round(y + vh * 0.42 + Math.sin(a) * vh * 0.3), u, u); }
+  } else { g.fillStyle = '#2b2360'; g.fillRect(x, y, vw, vh); }
+  if (counting) {
+    const n = Math.ceil(left), t = NUMS[n];
+    if (t) { const k = Math.floor(vh * 0.35 / t.height), p = 1 + (left % 1) * 0.25; g.drawImage(t, Math.round(W / 2 - t.width * k * p / 2), Math.round(y + vh / 2 - t.height * k * p / 2), Math.round(t.width * k * p), Math.round(t.height * k * p)); }
+    if (n !== drawCamera.last) { drawCamera.last = n; if (n < 3) beep(660, 0.12); }
+    const m = SMILE, k2 = Math.max(2, Math.floor(vw / m.width));
+    g.drawImage(m, Math.round(W / 2 - m.width * k2 / 2), Math.round(y + vh + u * 4), m.width * k2, m.height * k2);
+  } else drawCamera.last = 3;
+}
+let NUMS, SMILE;
+
+// ---------- frame loop ----------
+let now = 0, last = performance.now();
+function frame(ms) {
+  const dt = Math.min(0.1, (ms - last) / 1000); last = ms; now += dt;
+  g.imageSmoothingEnabled = false;
+  drawBackground(now);
+  updateFrames(dt); drawFrames();
+  const k = K, tw = TITLE.width * k, ty = Math.round(H * 0.025 + Math.sin(now * 1.5) * k);
+  g.drawImage(TITLE, Math.round((W - tw) / 2), ty, tw, TITLE.height * k);
+  const k2 = Math.max(2, Math.round(k * 0.55)), sw = SUB.width * k2;
+  g.drawImage(SUB, Math.round((W - sw) / 2), ty + TITLE.height * k, sw, SUB.height * k2);
+  if (state === 'idle' && Math.floor(now * 1.4) % 3 !== 2) {
+    const k3 = Math.max(2, Math.round(k * 0.4)), hw = HINT.width * k3;
+    g.drawImage(HINT, Math.round((W - hw) / 2), Math.round(H - HINT.height * k3 - H * 0.02), hw, HINT.height * k3);
+  }
+  drawCamera();
+  if (camErr) { const e = camErr, k4 = Math.max(2, Math.round(k * 0.4)); g.drawImage(e, Math.round((W - e.width * k4) / 2), Math.round(H * 0.45), e.width * k4, e.height * k4); }
+  if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0, 0, W, H); flash -= dt * 2.5; }
+  requestAnimationFrame(frame);
+}
+
+// ---------- input: keyboard, presentation remotes (PageDown/PageUp/arrows/F5/B/.), clicks ----------
+const SHOOT = new Set(['Space', 'Enter', 'NumpadEnter', 'PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'KeyB', 'Period', 'F5', 'MediaPlayPause', 'AudioVolumeUp', 'AudioVolumeDown']);
+addEventListener('keydown', (e) => {
+  if (SHOOT.has(e.code) || SHOOT.has(e.key)) { e.preventDefault(); if (!e.repeat) shoot(); return; }
+  if (e.code === 'KeyF') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  if (e.code === 'KeyC' && e.shiftKey && confirm('지금까지 찍은 공주님 액자를 모두 지울까요? (되돌릴 수 없어요)')) { frames = []; count = 0; save(); }
+});
+cv.addEventListener('click', shoot);
+
+resize();
+BANNER = pixelText('✦ 공주님 탄생! ✦', 11, ['#fff3a8', '#ffd34d', '#ff9fd6']);
+NUMS = { 1: pixelText('1', 30, ['#ffffff', '#fff3a8', '#ffd34d']), 2: pixelText('2', 30, ['#ffffff', '#fff3a8', '#ffd34d']), 3: pixelText('3', 30, ['#ffffff', '#fff3a8', '#ffd34d']) };
+SMILE = pixelText('얼굴을 동그라미 안에! 활짝 웃어요 ♡', 9, ['#ffffff', '#ffe0f4']);
+load(); startCamera(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
