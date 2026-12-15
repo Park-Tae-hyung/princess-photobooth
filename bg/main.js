@@ -11,7 +11,7 @@
 // plane under 8 % of the frame is not worth one.
 import plan from './plan.json' with { type: 'json' };
 import { createApp, setFrame, withUrlEnv, STEP, bakeScene, blockoutScene, buildPalette, registerPalette, hexToLinear,
-  createWind, createLife, createField, createPart, createWarp, liftArt, planShapeBox, shapeOf, formOf, materialOf, paintSurface } from './engine/pixelcore.js';
+  createWind, createLife, createField, createPart, createWarp, liftArt, planShapeBox, shapeOf, formOf, materialOf, paintSurface, bakeReflection } from './engine/pixelcore.js';
 
 const T = 8;  // THE LOOP, seconds
 const [W, H] = plan.size, S = setFrame(W, H);
@@ -77,6 +77,11 @@ const scene = (app) => {
     camera: { x: B.first[0], y: B.first[1] },
     enter() {
       const baked = bakeScene({ layers: B.stack.layers, stages: B.stages, view: [W, H], size: B.size, seed: B.seed });
+      // the moat mirrors the palace: the mid plane above its foot, into the water's px on the play plane
+      for (const m of B.mirrors) {
+        const water = baked.buffers[m.layer], src = baked.buffers[B.layerOf.mid], foot = Math.round(src.h * 0.7);
+        if (water && src) bakeReflection(water, src, { axis: 'y', line: foot, y: Math.round(m.line), h: water.h - Math.round(m.line), side: 'past', onMat: true, gap: 0.3, jitter: 1, seed: B.seed });
+      }
       app.renderer.setEnvironment(ENV);
       app.renderer.preloadPalette('plan');
       app.setLayers(baked);

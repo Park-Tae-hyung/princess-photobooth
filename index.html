@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>천안여고 AI 박람회 · 픽셀 공주 포토부스</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #1a1540; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #8fd0ff; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; cursor: pointer; }
   video { display: none; }
 </style>
@@ -64,7 +64,7 @@ function buildTitle() {
   const [c, x] = mk(t.width + 40, Math.max(t.height, 12));
   bitmap(x, x, CROWN, 1, (c.height - 8) >> 1); x.drawImage(t, 18, 0); bitmap(x, x, CROWN, c.width - 15, (c.height - 8) >> 1);
   TITLE = c;
-  SUB = pixelText('✦ 픽셀 프린세스 포토부스 ✦', 11, ['#ffe0f4', '#ffb4e0', '#d99cff']);
+  SUB = pixelText('✦ 천안여고 왕궁의 픽셀 프린세스 ✦', 11, ['#ffe0f4', '#ffb4e0', '#d99cff']);
   HINT = pixelText('리모컨 버튼 · 스페이스바 · 화면 클릭 → 3초 뒤 찰칵!', 10, ['#ffffff', '#d8f0ff'], '#1d2a60');
   K = Math.max(2, Math.floor(W * 0.62 / TITLE.width));
 }
@@ -72,19 +72,19 @@ function buildTitle() {
 // ---------- background: the pixelcore loop (96 frames, 12 fps) ----------
 const BG = [], BG_N = 96;
 for (let i = 0; i < BG_N; i++) { const im = new Image(); im.src = `assets/bg/f_${String(i).padStart(5, '0')}.png`; BG.push(im); }
-const STARS = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd() * 0.42, p: rnd() * 6, s: rnd() < 0.25 ? 2 : 1 }));
+const STARS = Array.from({ length: 16 }, () => ({ x: rnd(), y: rnd() * 0.3, p: rnd() * 6, s: rnd() < 0.25 ? 2 : 1 }));
 const PETALS = Array.from({ length: 22 }, () => ({ x: rnd(), y: rnd(), v: 0.02 + rnd() * 0.03, p: rnd() * 6, c: rnd() < 0.5 ? '#ffb4e0' : '#fff3a8' }));
 function drawBackground(t) {
   const im = BG[Math.floor(t * 12) % BG_N];
   const s = Math.max(W / 480, H / 270), bw = 480 * s, bh = 270 * s;
   if (im.complete && im.naturalWidth) g.drawImage(im, (W - bw) / 2, (H - bh) / 2, bw, bh);
-  else { g.fillStyle = '#2b2360'; g.fillRect(0, 0, W, H); }
+  else { g.fillStyle = '#8fd0ff'; g.fillRect(0, 0, W, H); }
   const u = Math.max(2, Math.round(s));
   for (const st of STARS) {
     const b = Math.sin(t * 2 + st.p * 3);
     if (b < -0.3) continue;
     const x = Math.round(st.x * W / u) * u, y = Math.round(st.y * H / u) * u;
-    g.fillStyle = b > 0.6 ? '#ffffff' : '#c8c0ff'; g.fillRect(x, y, u * st.s, u * st.s);
+    g.fillStyle = b > 0.6 ? '#ffffff' : '#fff3a8'; g.fillRect(x, y, u * st.s, u * st.s);
     if (b > 0.85) { g.fillStyle = '#fff3a8'; g.fillRect(x - u, y, u, u); g.fillRect(x + u * st.s, y, u, u); g.fillRect(x, y - u, u, u); g.fillRect(x, y + u * st.s, u, u); }
   }
   for (const p of PETALS) {

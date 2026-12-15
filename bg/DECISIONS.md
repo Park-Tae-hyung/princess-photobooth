@@ -3,7 +3,7 @@
 - **Deliverable:** loop — 8 s seamless background loop for a photo-booth web app (frames float over it); exported as a PNG frame sequence the app plays.
 - **Budget:** 60 min.
 - **Frame:** 480×270 (16:9, scaled by whole numbers to the projector; the smallest thing that must read is a castle window, 10×16 px = 6 % of the short side). Locked camera, side view.
-- **Input:** words only: "천안여고 AI 박람회 photo booth: a magic castle garden under a night sky". Princess frames and the title sit on top in the app, so the centre-top stays calm.
+- **Input:** a photo of 천안여고 (red brick wing, round blue glass tower, cream wing, green mountain, red maple) and of Château de Chambord (white stone, slate cones, lantern, moat reflection): a bright royal palace that reads as the school. Night castle version kept in shots/brief-night.json.
 - **Planes:** sky (L 22–100, moon is the lightest light) · far hills (L 36–52, haze 60 %) · mid castle and trees (L 35–96) · play hedge, lawn, path, lanterns (L 39–96) · fore rose bushes (L 30–46, darkest dark).
 - **Shapes:** castle keep 0.36–0.64 × 0.38–0.72 with three round towers and pink cone roofs; two round trees; hedge band; lawn and a path to a horizon; two rose bushes in front; moon; two clouds.
 - **Forms:** keep ridged plane; towers cylinders; roofs cones; trees spheres; hills dome; lawn/path pitched planes to a horizon; bushes relief.
