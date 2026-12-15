@@ -10,7 +10,7 @@
 
 카메라는 `https` 또는 `localhost` 주소에서만 켜집니다.
 
-- **GitHub Pages**: 저장소의 Pages 주소를 크롬/엣지에서 열고 카메라 권한을 허용합니다.
+- **바로 실행**: https://park-tae-hyung.github.io/princess-photobooth/ 를 크롬/엣지에서 열고 카메라 권한을 허용합니다.
 - **내 PC에서**: 이 폴더에서 `python -m http.server 8000` 을 실행하고 `http://localhost:8000` 을 엽니다.
 
 `F` 키로 전체 화면을 켜고 끕니다.
