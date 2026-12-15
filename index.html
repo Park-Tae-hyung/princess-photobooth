@@ -60,13 +60,14 @@ function pixelText(str, size, bands, outline = '#3a1d4a', shadow = '#140c30') {
 const CROWN = ['..r...r...r..', '.rwr.rwr.rwr.', '..y..yyy..y..', 'y.yy.yyy.yy.y', 'yyyyyyyyyyyyy', 'ybyyyryyyryby', 'yyyyyyyyyyyyy', 'ooooooooooooo'];
 let TITLE = null, SUB = null, HINT = null, K = 1;
 function buildTitle() {
-  const t = pixelText('천안여고 AI 박람회', 18, ['#fff3a8', '#ffd34d', '#ffb347', '#ff8fc8']);
-  const [c, x] = mk(t.width + 40, Math.max(t.height, 12));
-  bitmap(x, x, CROWN, 1, (c.height - 8) >> 1); x.drawImage(t, 18, 0); bitmap(x, x, CROWN, c.width - 15, (c.height - 8) >> 1);
+  const t = pixelText('천안여고 AI 박람회', 30, ['#fff3a8', '#ffd34d', '#ffb347', '#ff8fc8']);
+  const [c, x] = mk(t.width + 64, Math.max(t.height, 18));
+  x.drawImage(t, 30, 0); x.scale(2, 2);
+  bitmap(x, x, CROWN, 1, (c.height / 2 - 8) >> 1); bitmap(x, x, CROWN, (c.width / 2) - 14, (c.height / 2 - 8) >> 1);
   TITLE = c;
-  SUB = pixelText('✦ 천안여고 왕궁의 픽셀 프린세스 ✦', 11, ['#ffe0f4', '#ffb4e0', '#d99cff']);
-  HINT = pixelText('리모컨 버튼 · 스페이스바 · 화면 클릭 → 3초 뒤 찰칵!', 10, ['#ffffff', '#d8f0ff'], '#1d2a60');
-  K = Math.max(2, Math.floor(W * 0.62 / TITLE.width));
+  SUB = pixelText('✦ 천안여고 왕궁의 픽셀 프린세스 ✦', 17, ['#ffe0f4', '#ffb4e0', '#d99cff']);
+  HINT = pixelText('리모컨 버튼 · 스페이스바 · 화면 클릭 → 3초 뒤 찰칵!', 15, ['#ffffff', '#d8f0ff'], '#1d2a60');
+  K = Math.max(1, Math.floor(W * 0.62 / TITLE.width));
 }
 
 // ---------- background: the pixelcore loop (96 frames, 12 fps) ----------
@@ -76,10 +77,10 @@ const STARS = Array.from({ length: 16 }, () => ({ x: rnd(), y: rnd() * 0.3, p: r
 const PETALS = Array.from({ length: 22 }, () => ({ x: rnd(), y: rnd(), v: 0.02 + rnd() * 0.03, p: rnd() * 6, c: rnd() < 0.5 ? '#ffb4e0' : '#fff3a8' }));
 function drawBackground(t) {
   const im = BG[Math.floor(t * 12) % BG_N];
-  const s = Math.max(W / 480, H / 270), bw = 480 * s, bh = 270 * s;
+  const s = Math.max(W / 960, H / 540), bw = 960 * s, bh = 540 * s;
   if (im.complete && im.naturalWidth) g.drawImage(im, (W - bw) / 2, (H - bh) / 2, bw, bh);
   else { g.fillStyle = '#8fd0ff'; g.fillRect(0, 0, W, H); }
-  const u = Math.max(2, Math.round(s));
+  const u = Math.max(2, Math.round(W / 480));
   for (const st of STARS) {
     const b = Math.sin(t * 2 + st.p * 3);
     if (b < -0.3) continue;
@@ -94,7 +95,7 @@ function drawBackground(t) {
 }
 
 // ---------- the princess: photo -> pixel art ----------
-const PW = 56, PH = 72, BR = 6, PLATE = 10, FW = PW + BR * 2, FH = PH + BR * 2 + PLATE;
+const Q = 2, PW = 56, PH = 72, BR = 6, PLATE = 10, FW = PW + BR * 2, FH = PH + BR * 2 + PLATE;
 function kmeans(px, k) {
   const n = px.length / 3, idx = [...Array(n).keys()].sort((a, b) => (px[a * 3] + px[a * 3 + 1] + px[a * 3 + 2]) - (px[b * 3] + px[b * 3 + 1] + px[b * 3 + 2]));
   let C = Array.from({ length: k }, (_, i) => { const j = idx[Math.floor((i + 0.5) * n / k)] * 3; return [px[j], px[j + 1], px[j + 2]]; });
@@ -114,24 +115,25 @@ const TIARA = ['w', 'lrl', 'y.yry.y', 'lbl.yyyyy.lbl', 'yyyyyyyyyyyyyyyyy', 'yoy
 function princess(no) {
   // 1. the photo, mirrored, cropped to the guide (3:4 portrait from the centre), softly averaged down in two steps
   const vw = video.videoWidth, vh = video.videoHeight, ch = vh * 0.92, cw = ch * PW / PH;
-  const [m, mx] = mk(PW * 4, PH * 4);
+  const QW = PW * Q, QH = PH * Q, [m, mx] = mk(QW * 3, QH * 3);
   mx.imageSmoothingEnabled = true; mx.filter = 'contrast(1.15) saturate(1.35) brightness(1.06)';
-  mx.translate(PW * 4, 0); mx.scale(-1, 1);
-  mx.drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, PW * 4, PH * 4);
-  const [p, px] = mk(PW, PH); px.imageSmoothingEnabled = true; px.drawImage(m, 0, 0, PW, PH);
-  const img = px.getImageData(0, 0, PW, PH), d = img.data;
+  mx.translate(QW * 3, 0); mx.scale(-1, 1);
+  mx.drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, QW * 3, QH * 3);
+  const [p, px] = mk(QW, QH); px.imageSmoothingEnabled = true; px.drawImage(m, 0, 0, QW, QH);
+  const img = px.getImageData(0, 0, QW, QH), d = img.data;
   // 2. a pastel castle glow outside the face oval hides whatever room is behind
-  const rgb = new Float32Array(PW * PH * 3);
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-    const i = y * PW + x, ex = (x - PW / 2) / (PW * 0.5), ey = (y - PH * 0.47) / (PH * 0.56), r = Math.sqrt(ex * ex + ey * ey);
-    const f = Math.min(1, Math.max(0, (r - 0.82) / 0.22)), stripe = ((x + y) >> 2) % 2;
-    const bg = y < PH * 0.5 ? (stripe ? [255, 196, 228] : [236, 190, 255]) : (stripe ? [250, 210, 236] : [226, 200, 255]);
+  const rgb = new Float32Array(QW * QH * 3);
+  for (let y = 0; y < QH; y++) for (let x = 0; x < QW; x++) {
+    const i = y * QW + x, ex = (x - QW / 2) / (QW * 0.5), ey = (y - QH * 0.47) / (QH * 0.56), r = Math.sqrt(ex * ex + ey * ey);
+    const f = Math.min(1, Math.max(0, (r - 0.82) / 0.22)), stripe = ((x + y) >> 3) % 2;
+    const bg = y < QH * 0.5 ? (stripe ? [255, 196, 228] : [236, 190, 255]) : (stripe ? [250, 210, 236] : [226, 200, 255]);
     for (let c = 0; c < 3; c++) rgb[i * 3 + c] = d[i * 4 + c] * (1 - f) + bg[c] * f;
   }
   // 3. a small palette, so it reads as pixel art and still looks like the person
-  const { C, lab } = kmeans(rgb, 16);
-  for (let i = 0; i < PW * PH; i++) { const c = C[lab[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  const { C, lab } = kmeans(rgb, 24);
+  for (let i = 0; i < QW * QH; i++) { const c = C[lab[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
   px.putImageData(img, 0, 0);
+  px.setTransform(Q, 0, 0, Q, 0, 0);  // the costume is drawn in logical px, Q device px each
   // 4. the gown: puff sleeves, sweetheart neckline with lace, a necklace
   const cx = PW / 2, y0 = Math.round(PH * 0.8);
   for (let y = y0 - 6; y < PH; y++) for (let x = 0; x < PW; x++) {
@@ -155,13 +157,13 @@ function princess(no) {
 }
 const DIGITS = { 0: ['yyy', 'y.y', 'y.y', 'y.y', 'yyy'], 1: ['.y.', 'yy.', '.y.', '.y.', 'yyy'], 2: ['yyy', '..y', 'yyy', 'y..', 'yyy'], 3: ['yyy', '..y', '.yy', '..y', 'yyy'], 4: ['y.y', 'y.y', 'yyy', '..y', '..y'], 5: ['yyy', 'y..', 'yyy', '..y', 'yyy'], 6: ['yyy', 'y..', 'yyy', 'y.y', 'yyy'], 7: ['yyy', '..y', '.y.', '.y.', '.y.'], 8: ['yyy', 'y.y', 'yyy', 'y.y', 'yyy'], 9: ['yyy', 'y.y', 'yyy', '..y', 'yyy'] };
 function framed(photo, no) {
-  const [c, x] = mk(FW, FH);
+  const [c, x] = mk(FW * Q, FH * Q); x.setTransform(Q, 0, 0, Q, 0, 0);
   const ring = ['#5b2a4a', '#8a5a12', '#c98a1c', '#ffd34d', '#fff3a8', '#c98a1c'];
   ring.forEach((col, i) => { x.fillStyle = col; x.fillRect(i, i, FW - i * 2, FH - i * 2); });
   for (let i = 8; i < FW - 8; i += 4) { x.fillStyle = '#fff3a8'; x.fillRect(i, 3, 2, 1); x.fillRect(i, FH - 4, 2, 1); }
   for (let j = 8; j < FH - 8; j += 4) { x.fillStyle = '#fff3a8'; x.fillRect(3, j, 1, 2); x.fillRect(FW - 4, j, 1, 2); }
   x.fillStyle = '#5b2a4a'; x.fillRect(BR - 1, BR - 1, PW + 2, PH + 2);
-  x.drawImage(photo, BR, BR);
+  x.drawImage(photo, BR, BR, PW, PH);
   for (const [gx, gy] of [[1, 1], [FW - 6, 1], [1, FH - 6], [FW - 6, FH - 6]]) bitmap(x, x, ['.R.', 'RrR', 'Rrw', '.R.'].map(r => r), gx + 1, gy);
   bitmap(x, x, ['.B.', 'BbB', '.B.'], (FW >> 1) - 1, 1);
   // the name plate: a pink ribbon with a crown and the number
@@ -184,13 +186,15 @@ function addFrame(sprite, no, fresh) {
   while (frames.length > MAX) frames.shift();
 }
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ count, frames: frames.map(f => ({ no: f.no, url: f.sprite.toDataURL() })) })); } catch (e) { console.warn('save failed', e); }
+  for (let keep = frames.length; keep >= 0; keep = keep ? Math.floor(keep / 2) : -1) {
+    try { localStorage.setItem(STORE, JSON.stringify({ count, frames: frames.slice(frames.length - keep).map(f => ({ no: f.no, url: f.sprite.toDataURL() })) })); return; } catch (e) { console.warn('save: storage full, keeping fewer', e); }
+  }
 }
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (!s) return;
     count = s.count || 0;
-    for (const f of s.frames) { const im = new Image(); im.onload = () => { const [c, x] = mk(FW, FH); x.drawImage(im, 0, 0); addFrame(c, f.no, false); }; im.src = f.url; }
+    for (const f of s.frames) { const im = new Image(); im.onload = () => { const [c, x] = mk(FW * Q, FH * Q); x.drawImage(im, 0, 0, FW * Q, FH * Q); addFrame(c, f.no, false); }; im.src = f.url; }
   } catch (e) { console.warn('load failed', e); }
 }
 function shared() {  // one scale for all frames: together they cover about 40 % of the screen
@@ -231,7 +235,7 @@ function drawFrames() {
         const a = i / 14 * Math.PI * 2 + now, r = (w * 0.62) + Math.sin(now * 5 + i) * s * 3, u = Math.max(3, Math.round(s * 1.5));
         g.fillStyle = i % 2 ? '#fff3a8' : '#ffffff'; g.fillRect(Math.round(f.x + Math.cos(a) * r), Math.round(f.y + Math.sin(a) * r * 1.2), u, u);
       }
-      const b = BANNER, k = Math.max(2, Math.floor(w * 1.1 / b.width));
+      const b = BANNER, k = Math.max(1, Math.floor(w * 1.1 / b.width));
       g.drawImage(b, Math.round(f.x - b.width * k / 2), Math.round(y - b.height * k - s * 2), b.width * k, b.height * k);
     }
   }
@@ -242,9 +246,9 @@ let BANNER;
 let state = 'idle', cdStart = 0, flash = 0, camErr = null;
 async function startCamera() {
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+    const st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' }, audio: false });
     video.srcObject = st; await video.play();
-  } catch (e) { camErr = pixelText('카메라를 켤 수 없어요: 주소창에서 카메라 권한을 허용해 주세요', 10, ['#ffffff'], '#7a1030'); console.error(e); }
+  } catch (e) { camErr = pixelText('카메라를 켤 수 없어요: 주소창에서 카메라 권한을 허용해 주세요', 15, ['#ffffff'], '#7a1030'); console.error(e); }
 }
 let AC = null;
 function beep(f, len, type = 'square', vol = 0.06) {
@@ -299,14 +303,14 @@ function frame(ms) {
   updateFrames(dt); drawFrames();
   const k = K, tw = TITLE.width * k, ty = Math.round(H * 0.025 + Math.sin(now * 1.5) * k);
   g.drawImage(TITLE, Math.round((W - tw) / 2), ty, tw, TITLE.height * k);
-  const k2 = Math.max(2, Math.round(k * 0.55)), sw = SUB.width * k2;
+  const k2 = Math.max(1, Math.round(k * 0.55)), sw = SUB.width * k2;
   g.drawImage(SUB, Math.round((W - sw) / 2), ty + TITLE.height * k, sw, SUB.height * k2);
   if (state === 'idle' && Math.floor(now * 1.4) % 3 !== 2) {
-    const k3 = Math.max(2, Math.round(k * 0.4)), hw = HINT.width * k3;
+    const k3 = Math.max(1, Math.round(k * 0.55)), hw = HINT.width * k3;
     g.drawImage(HINT, Math.round((W - hw) / 2), Math.round(H - HINT.height * k3 - H * 0.02), hw, HINT.height * k3);
   }
   drawCamera();
-  if (camErr) { const e = camErr, k4 = Math.max(2, Math.round(k * 0.4)); g.drawImage(e, Math.round((W - e.width * k4) / 2), Math.round(H * 0.45), e.width * k4, e.height * k4); }
+  if (camErr) { const e = camErr, k4 = Math.max(1, Math.round(k * 0.55)); g.drawImage(e, Math.round((W - e.width * k4) / 2), Math.round(H * 0.45), e.width * k4, e.height * k4); }
   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0, 0, W, H); flash -= dt * 2.5; }
   requestAnimationFrame(frame);
 }
@@ -321,9 +325,9 @@ addEventListener('keydown', (e) => {
 cv.addEventListener('click', shoot);
 
 resize();
-BANNER = pixelText('✦ 공주님 탄생! ✦', 11, ['#fff3a8', '#ffd34d', '#ff9fd6']);
-NUMS = { 1: pixelText('1', 30, ['#ffffff', '#fff3a8', '#ffd34d']), 2: pixelText('2', 30, ['#ffffff', '#fff3a8', '#ffd34d']), 3: pixelText('3', 30, ['#ffffff', '#fff3a8', '#ffd34d']) };
-SMILE = pixelText('얼굴을 동그라미 안에! 활짝 웃어요 ♡', 9, ['#ffffff', '#ffe0f4']);
+BANNER = pixelText('✦ 공주님 탄생! ✦', 17, ['#fff3a8', '#ffd34d', '#ff9fd6']);
+NUMS = { 1: pixelText('1', 46, ['#ffffff', '#fff3a8', '#ffd34d']), 2: pixelText('2', 46, ['#ffffff', '#fff3a8', '#ffd34d']), 3: pixelText('3', 46, ['#ffffff', '#fff3a8', '#ffd34d']) };
+SMILE = pixelText('얼굴을 동그라미 안에! 활짝 웃어요 ♡', 14, ['#ffffff', '#ffe0f4']);
 load(); startCamera(); requestAnimationFrame(frame);
 </script>
 </body>
