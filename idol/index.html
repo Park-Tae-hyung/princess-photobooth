@@ -400,6 +400,28 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
  body[data-theme=idol] .hero-main .btn{min-height:43px;padding:8px 10px}
  body[data-theme=idol] .hero .row.sub{margin-top:4px}
 }
+.roomy .top #fs-btn{border-color:var(--acc);background:var(--acc);color:var(--acc-ink)}
+.wall .top{justify-content:flex-end;height:calc(52px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 10px 0}
+.wall .brand,.wall #pointer-btn,.wall #help-btn,.wall #theme-btn,.wall .chip .more{display:none}
+.wall .dock,.wall .corner.l,.wall .corner.r{top:calc(6px + env(safe-area-inset-top,0px));bottom:auto;height:40px;display:flex}
+.wall .dock{padding:2px 3px}
+.wall .dock .btn{font-size:.87rem;min-height:34px;height:34px;padding:5px 14px}
+.wall .dock .ico,.wall .corner .ico,.wall .top .ico{height:18px;width:18px}
+.wall .corner.l{left:10px}
+.wall .corner.r{right:56px}
+.wall #demo-level{padding:3px 8px 3px 12px}
+.wall #motion-btn,.wall #fs-btn{min-height:40px;width:40px;height:40px;padding:0}
+.wall #fs-btn .lb{display:none}
+.wall #demo-size{font-size:.82rem}
+@media(max-width:760px){
+ .wall .dock .btn{width:34px;padding:0;gap:0}
+ .wall .dock .btn span,.wall #count{display:none}
+ .wall #demo-level{font-size:0;gap:0;padding:4px}
+ .wall .corner.l{left:6px}
+ .wall .corner.r{right:51px}
+ .wall .top{padding-right:6px}
+ .wall .dock{left:47%}
+}
 </style>
 </head>
 <body data-theme="idol">
@@ -6655,7 +6677,7 @@ class Roamer{
     const W=innerWidth,H=innerHeight,m=W<=760;
     const n=Math.max(1,this.recs.size),p=state.pointer&&!$('panel').hidden?$('panel').getBoundingClientRect():null;
     const dock=$('dock'),header=document.querySelector('.top');
-    const top=header?.getBoundingClientRect().bottom||(m?64:74),bottom=dock.hidden?H-(m?130:84):dock.getBoundingClientRect().top;
+    const top=header?.getBoundingClientRect().bottom||(m?64:74),bottom=body.classList.contains('wall')?H-6:dock.hidden?H-(m?130:84):dock.getBoundingClientRect().top;
     const b=this.b={l:10,t:top+4,r:p&&!m?p.left-8:W-10,b:bottom-5};
     if(m&&p)b.t=p.bottom+5;
     if(b.b-b.t<48){b.t=top+1;b.b=Math.max(b.t+48,bottom-2)}
@@ -7107,6 +7129,13 @@ const setPick = (name, id) => { const i = document.querySelector(`input[name=${n
 const autoFrame = () => SCENES[state.theme].frame;
 
 /* ── 화면 상태 ── */
+function syncWall(){
+  body.classList.toggle('wall',body.classList.contains('roomy')&&state.exhibition&&!state.pointer);
+  for(const key of ['more-btn','home-btn','dock-pointer']){
+    const btn=$(key),txt=btn.querySelector('span').textContent;
+    btn.setAttribute('aria-label',txt);btn.title=txt;
+  }
+}
 function render(arrival) {
   const list=state.demo&&blanks.length?Array.from({length:state.demo},(_,j)=>{
     const p=blanks[j%blanks.length],idol=idols[(j*7+3)%idols.length];
@@ -7116,6 +7145,7 @@ function render(arrival) {
   $('demo-level').hidden=!state.demo;
   $('count').hidden=!!state.demo||!$('demo-btn').hidden;
   if(!state.pointer)$('more-btn').querySelector('span').textContent=state.demo?'사진 찍기':'한 장 더 찍기';
+  syncWall();
   if (state.exhibition) roamer.sync(list, arrival, 'exhibit');
   else { const n = state.theme==='idol'?0:innerWidth<=760 && !(innerWidth/innerHeight>1.46&&innerHeight<=540) ? (innerHeight<=540?0:2) : 4; roamer.sync(blanks.slice(0,n), null, 'landing'); }
   const n = list.length; $('count').innerHTML = n ? `함께한 사진 ${n}장${state.exhibition ? '<span class="more"> · 액자를 끌어 보세요</span>' : ''}` : '첫 사진을 기다리고 있어요'; $('gallery-btn').hidden = !live().length; applyMotion();
@@ -7250,8 +7280,10 @@ async function spotlight(p) {
 /* ── 포인터 촬영 ── */
 const pStatus = t => { $('p-status').textContent = t; };
 function pointerUI() {
+  syncWall();
   const was = !$('panel').hidden; $('panel').hidden = !state.pointer; if (was !== state.pointer && roamer.recs.size) {roamer.layout();roamer.paint(0)}
   $('pointer-btn').setAttribute('aria-pressed', String(state.pointer)); $('dock-pointer').querySelector('span').textContent = state.pointer ? '포인터 촬영 끄기' : '포인터 촬영'; $('more-btn').querySelector('span').textContent = state.pointer ? (state.busy ? '다듬는 중…' : '지금 찍기') : '한 장 더 찍기'; $('more-btn').disabled = state.pointer && (state.busy || !pStream || !pVideo.videoWidth);
+  syncWall();
 }
 async function startPointer(auto = false) { if(state.demo)setExhibition(false);
   if (state.pointer) { if (auto) pointerShoot(); return; } if (booth.open) booth.close(); state.pointer = true; const ep = ++pointerEp; if (!state.exhibition) setExhibition(true); pointerUI(); focusStage(); faceFinder.warm(); pStatus('카메라를 준비하고 있어요. 처음이라면 카메라 사용을 허용해 주세요.');
@@ -7304,8 +7336,34 @@ on('demo-size','change',()=>{if(state.demo){state.demo=Number($('demo-size').val
 on('shoot-btn', 'click', openBooth); on('help-start', 'click', () => { $('help').close(); openBooth(); }); on('more-btn', 'click', () => state.pointer ? pointerShoot() : openBooth());
 for (const id of ['pointer-btn', 'dock-pointer']) on(id, 'click', () => { if (state.pointer) { stopPointer(); if (!live().length) setExhibition(false); toast('포인터 촬영을 껐어요.'); } else startPointer(); });
 on('home-btn', 'click', () => setExhibition(false)); on('brand', 'click', () => setExhibition(false)); on('gallery-btn', 'click', () => setExhibition(true)); on('help-btn', 'click', () => openDialog($('help'))); on('help-close', 'click', () => $('help').close());
-on('fs-btn', 'click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { toast('전체 화면을 열지 못했어요. 키보드의 F11을 눌러 주세요.'); } });
-document.addEventListener('fullscreenchange', () => { const t = document.fullscreenElement ? '전체 화면 나가기' : '전체 화면'; $('fs-btn').querySelector('.lb').textContent = t; $('fs-btn').setAttribute('aria-label', t); });
+// 브라우저 전체 화면을 사용할 수 없을 때도 전시 공간을 확보한다.
+let wideView=false;
+function refreshView(){
+  const native=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const label=native?'전체 화면 나가기':wideView?'넓은 화면 나가기':'전체 화면';
+  const b=$('fs-btn');b.querySelector('.lb').textContent=label;b.setAttribute('aria-label',label);b.title=label+' (F)';
+  body.classList.toggle('roomy',native||wideView);
+  togglePicker(false);render();
+}
+on('fs-btn','click',async()=>{
+  const root=document.documentElement;
+  if(wideView){wideView=false;refreshView();return}
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+    try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+    catch{toast('Esc 키로 전체 화면을 닫을 수 있어요.')}
+    return;
+  }
+  try{
+    const req=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(!req||document.fullscreenEnabled===false)throw Error();
+    await req.call(root);
+  }catch{
+    wideView=true;refreshView();
+    toast('이 브라우저에서는 전시 메뉴를 한 줄로 줄여요.');
+  }
+});
+document.addEventListener('fullscreenchange',refreshView);
+document.addEventListener('webkitfullscreenchange',refreshView);
 on('theme-btn', 'click', () => togglePicker($('picker').hidden)); document.addEventListener('pointerdown', e => { if (!$('picker').hidden && !e.target.closest('#picker,#theme-btn')) togglePicker(false); });
 on('motion-btn', 'click', () => { state.paused = !state.paused; applyMotion(); });
 on('booth-close', 'click', () => booth.close()); on('shutter', 'click', () => shoot()); on('retry', 'click', () => { bVideo.hidden = false; $('oval').hidden = false; startBoothCam(); });
@@ -7333,10 +7391,12 @@ document.addEventListener('keydown', e => {
     }return;
   } const t = e.target instanceof Element ? e.target : null, key = e.key === ' ' || e.code === 'Space' ? 'Space' : e.key;
   if (state.registering) { e.preventDefault(); if (key === 'Escape') cancelReg(); else if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock', 'Unidentified', 'Process'].includes(key)) { state.key = key; cancelReg(); } return; }
-  if (key === 'Escape' && !$('picker').hidden) { togglePicker(false); return; } if (e.repeat || e.isComposing || t?.closest('input[type=text],select')) return;
+  if (key === 'Escape' && !$('picker').hidden) { togglePicker(false); return; } if (e.repeat || e.isComposing || t?.closest('input[type=text],select:not(#demo-size)')) return;
   const shot = key === 'PageDown' || key === 'PageUp' || (state.key && key === state.key);
   if (booth.open) { if (!$('v-cap').hidden && shot) { e.preventDefault(); shoot(true); } return; } if (document.querySelector('dialog[open]')) return;
+  if(wideView&&key==='Escape'){wideView=false;refreshView();return}
   if(!shot && e.code==='KeyF'){ e.preventDefault();$('fs-btn').click();return; }
+  if(t?.id==='demo-size')return;
   if ((key === 'Enter' || key === 'Space') && t?.closest('button,a,input')) return; if (!KEYS.has(key) && !shot) return; if (!state.pointer && !shot) return;
   e.preventDefault(); const now = Date.now(); if (now - state.lastPress < 700) return; state.lastPress = now; if (state.pointer) pointerShoot(); else startPointer(true);
 }, true);
