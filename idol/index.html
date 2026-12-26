@@ -721,7 +721,6 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
         <p class="small">띄운 사진의 원본과 보정본은 이 브라우저에 자동 저장돼요. 전시 앨범에서 삭제할 수 있어요.</p>
       </section>
       <section id="res-opts" hidden>
-        <label class="sl" for="smooth"><span>매끈한 피부</span><input type="range" id="smooth" min="0" max="100" value="72"><output id="smooth-o" for="smooth">72</output></label>
         <label class="sl" for="glam"><span>눈과 입술 생기</span><input type="range" id="glam" min="0" max="100" value="70"><output id="glam-o" for="glam">70</output></label>
         <label class="sl" for="glow"><span>뽀샤시 빛</span><input type="range" id="glow" min="0" max="100" value="55"><output id="glow-o" for="glow">55</output></label>
         <label class="fl" for="caption" style="margin-top:10px">액자에 남길 한마디</label>
@@ -763,7 +762,7 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
     <li><b>사진 찍기 또는 포인터 촬영을 눌러요</b>처음 한 번은 브라우저가 카메라 사용을 물어봐요. 허용을 눌러 주세요.</li>
     <li><b>손을 펴고 주먹을 쥐면 찰칵!</b>점선 안에 얼굴을 맞춘 뒤 한 손을 얼굴 옆에서 활짝 펴세요. 주먹을 쥐라는 안내가 보이면 그 자리에서 손을 오므려요. 숫자가 뜨면 손을 내리고 웃어요. 3초 타이머를 끄면 바로 찍혀요.</li>
     <li><b>손이 잘 보이지 않을 때</b>손끝부터 손목까지 밝게 보이도록 하고, 손바닥을 카메라 쪽으로 향해 주세요. 사진 찍기 버튼도 쓸 수 있어요. 포인터 촬영에서 미리보기를 접으면 손 인식이 멈춰요.</li>
-    <li><b>보정과 액자를 골라요</b>잡티, 피부 결, 눈빛, 입술빛을 다듬어요. 얼굴형과 이목구비 크기는 바꾸지 않아요.</li>
+    <li><b>보정과 액자를 골라요</b>피부 결은 그대로 두고 색감, 눈과 입술의 생기, 빛 효과를 조절해요. 얼굴형과 이목구비 크기는 바꾸지 않아요.</li>
     <li><b>최애를 골라 함께 띄워요</b>그룹이나 멤버 이름을 검색하세요. 미리 본 포즈는 함께 저장할 때 쓰고, 화면에서는 네 가지 동작이 반복돼요.</li>
     <li><b>무대 위를 돌아다니는 액자를 찾아보세요</b>최애가 액자를 따라다니며 하트와 꽃다발, 편지를 건네요. 사진이 늘어나면 화면에 맞춰 모든 액자의 크기가 바뀌어요. 액자를 누르면 아이돌을 바꾸거나 함께 저장할 수 있어요.</li>
   </ol>
@@ -6065,27 +6064,14 @@ function createEngine() {
       for (const f of fs) { const by = avg([f.P[19], f.P[24]]); for (let y = 0, i = 0; y < hh; y++) for (let x = 0; x < hw; x++, i++) { if (!skin[i]) continue; const yy = ((x - by[0]) * f.u[0] + (y - by[1]) * f.u[1]) / f.fw, xx = Math.abs((x - by[0]) * f.v[0] + (y - by[1]) * f.v[1]) / f.fw; if (yy > .06 && xx < .8 && yy < .8) skin[i] *= 1 - sstep(.035, .07, hs[i]); } } }
     let sk = box(skin, hw, hh, Math.max(1, fwAvg * .008)); for (let i = 0; i < hn; i++) sk[i] = clamp(sk[i] * (1 - excl[i]), 0, 1);
 
-    // 잡티 지도: 작고 살짝 어둡거나 붉은 점만 고른다. 짙은 점(매력점)은 그대로 둔다
-    const area = box(sk, hw, hh, fwAvg * .045), rm = fwAvg * .045, small = P => box(P, hw, hh, 1), mean = P => { const t = F(hn); for (let i = 0; i < hn; i++) t[i] = P[i] * sk[i]; const q = box(t, hw, hh, rm); for (let i = 0; i < hn; i++) q[i] = area[i] > .02 ? q[i] / area[i] : P[i]; return q; };
-    const mY1 = mean(hY), sY1 = small(hY), midY = box(hY, hw, hh, fwAvg * .02), dCr = F(hn); for (let i = 0; i < hn; i++) dCr[i] = .713 * (hR[i] - hY[i]);
-    const mC1 = mean(dCr), sC1 = small(dCr), spot = F(hn);
-    for (let i = 0; i < hn; i++) if (sk[i] > .15) { const d = mY1[i] - sY1[i] - .8 * Math.max(0, mY1[i] - midY[i]), e = sC1[i] - mC1[i]; spot[i] = Math.max(sstep(.014, .042, d), sstep(.012, .034, e) * .9) * (1 - sstep(.17, .27, d)) * sstep(.15, .6, sk[i]); }
-    { const L = Math.max(4, Math.round(fwAvg * .07)), inv = 1 / (2 * L + 1), dirs = [[1, 0], [0, 1], [1, 1], [1, -1], [2, 1], [1, 2], [2, -1], [1, -2]], src = new Float32Array(spot);
-      for (let y = 0, i = 0; y < hh; y++) for (let x = 0; x < hw; x++, i++) { if (src[i] < .05) continue; let mx = 0;
-        for (const [dx, dy] of dirs) { let a = 0, st = Math.abs(dx) + Math.abs(dy) > 2 ? .5 : 1; for (let t = -L; t <= L; t++) { const X = x + Math.round(dx * t * st), Y = y + Math.round(dy * t * st); if (X >= 0 && Y >= 0 && X < hw && Y < hh) a += src[Y * hw + X]; } mx = Math.max(mx, a * inv); }
-        spot[i] = src[i] * (1 - sstep(.36, .56, mx)); } }
-    const dil = box(spot, hw, hh, 2); for (let i = 0; i < hn; i++) dil[i] = Math.min(1, dil[i] * 2.4);
-    const keep = F(hn); for (let i = 0; i < hn; i++) keep[i] = sk[i] * (1 - dil[i]) + 1e-4; const kArea = box(keep, hw, hh, rm * .8);
-    const wide = fwAvg * .11, wArea = box(keep, hw, hh, wide), heal = [], even = [];
-    for (const P of [hR, hG, hB]) {
-      const t = F(hn); for (let i = 0; i < hn; i++) t[i] = P[i] * keep[i];
-      const q = box(t, hw, hh, rm * .8), w = box(t, hw, hh, wide), s1 = small(P), md = box(P, hw, hh, fwAvg * .02), h1 = F(hn), e1 = F(hn);
-      for (let i = 0; i < hn; i++) { h1[i] = (q[i] / kArea[i] - s1[i]) * dil[i]; e1[i] = (w[i] / wArea[i] - md[i]) * sk[i]; }
-      heal.push(h1); even.push(e1);
+    // 피부의 원래 질감을 유지하고 조명 효과에 필요한 밝기만 계산한다.
+    const midY = box(hY, hw, hh, fwAvg * .02);
+    for (let i = 0; i < hn; i++) {
+      light[i] = clamp(light[i], -1, 1.1);
+      under[i] = Math.min(1, under[i]) * Math.max(0, faceY * .99 - midY[i]);
     }
-    for (let i = 0; i < hn; i++) { const y = .299 * even[0][i] + .587 * even[1][i] + .114 * even[2][i]; for (const e of even) e[i] = (e[i] - y) * .6 + y * .08; light[i] = clamp(light[i], -1, 1.1); under[i] = Math.min(1, under[i]) * Math.max(0, faceY * .99 - midY[i]); }
     const U = m => up(m, hw, hh, W, H);
-    Object.assign(S, {R, G, B, fw: fwAvg * 2, found: fs.length, faceY, mCr, skin: U(sk), eyes: U(eyes), lips: U(lips), teeth: U(teeth), under: U(box(under, hw, hh, 3)), cheek: U(cheek), light: U(box(light, hw, hh, fwAvg * .02)), heal: heal.map(U), even: even.map(m => U(box(m, hw, hh, 2)))});
+    Object.assign(S, {R, G, B, fw: fwAvg * 2, found: fs.length, faceY, mCr, skin: U(sk), eyes: U(eyes), lips: U(lips), teeth: U(teeth), under: U(box(under, hw, hh, 3)), cheek: U(cheek), light: U(box(light, hw, hh, fwAvg * .02))});
     return {found: fs.length};
   }
 
@@ -6098,22 +6084,17 @@ function createEngine() {
   };
   const hash = (x, y) => { let t = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; t = Math.imul(t ^ (t >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
 
-  /* ── 3. 잡티 → 피부 결 → 입체감 → 눈·입술 → 색감 → 빛 번짐 순서로 그린다 ── */
-  function render({preset, smooth, glam, glow}) {
-    const {W, H, R, G, B, skin, eyes, lips, teeth, under, cheek, light, heal, even, mCr, fw} = S, n = W * H, hw = W >> 1, hh = H >> 1, hn = hw * hh;
-    const P = PRESETS[preset] || PRESETS.bright, s = clamp(smooth, 0, 1), g = clamp(glam, 0, 1) * P.make, gl = clamp(glow, 0, 1), src = [R, G, B], out = [];
-    const rad = Math.max(2, Math.round(fw / 2 * .026)), eps = .0003 + .0027 * s * s, k = Math.min(1, s * 1.2), er = Math.max(2, Math.round(fw / 85));
-    for (let c = 0; c < 3; c++) {
-      const I = F(n), sC = src[c], h1 = heal[c], e1 = even[c], hs = Math.min(1, s * 1.7); for (let i = 0; i < n; i++) I[i] = sC[i] + h1[i] * hs + e1[i] * s;
-      const h = half(I, W, H), sq = F(hn); for (let i = 0; i < hn; i++) sq[i] = h[i] * h[i];
-      const m = box(h, hw, hh, rad), v = box(sq, hw, hh, rad), a = F(hn), b = F(hn);
-      for (let i = 0; i < hn; i++) { const va = Math.max(0, v[i] - m[i] * m[i]), q = va / (va + eps); a[i] = q; b[i] = m[i] * (1 - q); }
-      const A = up(box(a, hw, hh, rad), hw, hh, W, H), Bb = up(box(b, hw, hh, rad), hw, hh, W, H), fine = box(I, W, H, 1), mid = box(I, W, H, er), O = F(n);
+  /* ── 3. 선명도 → 입체감 → 눈·입술 → 색감 → 빛 번짐 순서로 그린다 ── */
+  function render({preset, glam, glow}) {
+    const {W, H, R, G, B, skin, eyes, lips, teeth, under, cheek, light, mCr, fw} = S, n = W * H, hw = W >> 1, hh = H >> 1;
+    const P = PRESETS[preset] || PRESETS.bright, g = clamp(glam, 0, 1) * P.make, gl = clamp(glow, 0, 1), src = [R, G, B], out = [];
+    const er = Math.max(2, Math.round(fw / 85));
+    for (const I of src) {
+      const fine = box(I, W, H, 1), mid = box(I, W, H, er), O = F(n);
       for (let i = 0; i < n; i++) {
         const p = I[i], sk = skin[i], hf = p - fine[i], cl = p - mid[i];
-        const q = p + (A[i] * p + Bb[i] - p) * sk * k + hf * sk * k * .45; // 모공 결은 절반쯤 남겨 인형처럼 뭉개지지 않게
         const core = Math.abs(hf) < .006 ? Math.abs(hf) / .006 : 1, ns = 1 - sk;
-        O[i] = q + hf * core * (.95 * ns + .5 * eyes[i]) + cl * (.16 * ns + eyes[i] * .55 * g);
+        O[i] = p + hf * core * (.95 * ns + .5 * eyes[i]) + cl * (.16 * ns + eyes[i] * .55 * g);
       }
       out.push(O);
     }
@@ -7861,7 +7842,7 @@ async function startBoothCam() {
   try { const s = await getCamera(); if (ep !== boothEp || !booth.open || document.hidden) { stopStream(s); return; } boothStream = s; bVideo.srcObject = s; await bVideo.play(); await waitFrames(bVideo); if (ep !== boothEp) return; $('cam-msg').hidden = true; $('shutter').disabled = false; handCam.start('b'); }
   catch (e) { if (ep !== boothEp || !booth.open) return; stopBooth(); $('native-shot').hidden=!(navigator.maxTouchPoints>0 && 'capture' in $('native-input'));camMsg(camError(e)+' 저장된 사진을 불러와도 돼요.'); $('retry').hidden = false; }
 }
-const opts = () => ({preset: document.querySelector('input[name=preset]:checked').value, smooth: $('smooth').value / 100, glam: $('glam').value / 100, glow: $('glow').value / 100});
+const opts = () => ({preset: document.querySelector('input[name=preset]:checked').value, glam: $('glam').value / 100, glow: $('glow').value / 100});
 const pickedFrame = () => document.querySelector('input[name=frame]:checked')?.value || autoFrame();
 async function shoot(instant = false,byHand=false) {
   if (!boothStream || !bVideo.videoWidth || $('shutter').disabled) return;
@@ -7934,7 +7915,7 @@ async function pointerShoot(byHand=false) {
   try {
     if ($('p-timer').checked) { for (let k = 3; k > 0; k--) { if (!alive()) return; $('big').innerHTML = `<span>${k}</span>`; await sleep(950); } $('big').replaceChildren(); }
     if (!alive()) return; const shot = await burst(pVideo, $('p-light').checked ? $('lamp') : null); if (!alive()) return; handCam.detach('p');pStatus('찰칵! 예쁘게 다듬고 있어요…');
-    const r = await retouch(shot, {preset: $('p-filter').value, smooth: .72, glam: .7, glow: .55}, alive); if (!r) return; const f = $('p-frame').value === 'auto' ? autoFrame() : $('p-frame').value;
+    const r = await retouch(shot, {preset: $('p-filter').value, glam: .7, glow: .55}, alive); if (!r) return; const f = $('p-frame').value === 'auto' ? autoFrame() : $('p-frame').value;
     if($('p-choose').checked){
       const sample=renderFramed(r.out,{frame:f,caption:'오늘의 우리 '+(state.serial+1),seed:.45},.32);
       const choice=await new Promise(resolve=>{waitingRemote=resolve;openCast('remote',null,sample.toDataURL('image/webp',.9))});
@@ -8024,7 +8005,7 @@ on('booth-close', 'click', () => booth.close()); on('shutter', 'click', () => sh
 for (const id of ['upload-btn', 'b-upload']) on(id, 'click', () => { $('file').value = ''; $('file').click(); }); on('file','change',e=>loadFile(e.target.files[0]));
 on('native-shot','click',()=>{$('native-input').value='';$('native-input').click()});
 on('native-input','change',e=>loadFile(e.target.files[0]));
-document.querySelectorAll('input[name=preset]').forEach(r => r.addEventListener('change', rerender)); for (const id of ['smooth', 'glam', 'glow']) on(id, 'input', () => { $(id + '-o').value = $(id).value; rerender(); });
+document.querySelectorAll('input[name=preset]').forEach(r => r.addEventListener('change', rerender)); for (const id of ['glam', 'glow']) on(id, 'input', () => { $(id + '-o').value = $(id).value; rerender(); });
 on('cmp', 'input', e => { cancelAuto(); cancelAnimationFrame(sweep); setCmp(Number(e.target.value)); });
 let capTimer = 0; on('caption', 'input', () => { cancelAuto(); clearTimeout(capTimer); capTimer = setTimeout(compose, 120); }); on('caption', 'focus', cancelAuto); on('caption', 'keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); publish(); } });
 on('publish', 'click', publish); on('b-save', 'click', async () => { if (!cur.out) return; cancelAuto(); const name = $('caption').value.trim() || '오늘의 우리'; saveBlob(await toBlob(renderFramed(cur.out, {frame: pickedFrame(), caption: name, seed: cur.seed}, 1), 'image/png'), `${name} 액자.png`); });
