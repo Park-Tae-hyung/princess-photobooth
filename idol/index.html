@@ -494,6 +494,74 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
  #b-guide{padding-inline:4px}
  #b-guide .how-to{font-size:18px;gap:2px}
 }
+#count{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+#album-open,#pager{display:inline-flex;align-items:center;font-weight:650;border:1px solid var(--line);white-space:nowrap;border-radius:999px;color:var(--ink)}
+#album-open .ico{margin-right:7px;width:17px;height:17px}
+#album-badge{white-space:pre;opacity:.85}
+#pager{padding:3px;gap:1px;font-variant-numeric:tabular-nums}
+#pager button{display:inline-flex;align-items:center;background:none;justify-content:center;min-height:35px;line-height:1;border:0;border-radius:999px;font-size:13px;font-weight:650;padding:0 8px}
+#pager #pages-open{background:var(--acc);color:var(--acc-ink);padding:0 12px}
+#page-count{white-space:pre}
+#pager button:disabled{opacity:.45;cursor:default}
+#pager button:enabled:hover,#album-open:hover{box-shadow:inset 0 0 0 1px currentColor}
+#pager .ico{width:18px;height:18px;stroke-width:2.5}
+#album-alert{position:absolute;left:0;bottom:calc(100% + 4px);padding:5px 9px;border-radius:9px;color:#961b38;background:#fff6eb;font-size:12px;font-weight:bold;white-space:nowrap}
+.wall #album-alert{bottom:auto;top:100%}
+#album-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px;max-height:34svh;overflow:auto;padding:4px;margin:0 -4px 14px}
+#album-list:empty{display:none}
+#album-list button{background:white;border:1px solid #dfd2f3;color:#482171;border-radius:16px;text-align:center;padding:13px 5px;line-height:1.45;font-size:16px;font-weight:700}
+#album-list button[aria-current]{background:#6a36ae;border-color:#6a36ae;color:white}
+#album-list button:hover{border-color:#9261d3}
+#album-list button span{display:block;font-size:13px;font-weight:520;margin-top:3px;opacity:.9}
+.album-opts{border-radius:18px;background:#f3ebff;padding:12px 16px;color:#4e2b79}
+.album-opts label,#album #demo-level{display:flex;justify-content:space-between;align-items:center;font-weight:650;font-size:15px;color:inherit;padding:0;border:none}
+#album #demo-level{margin-bottom:10px}
+#album select,#album #demo-size{font:inherit;color:#522785;border:1px solid #ded0ef;border-radius:12px;background:white;padding:7px 12px}
+#album-rule{margin-top:7px}
+#album-clear{border:none;background:none;color:#a52a50;font-weight:600;font-size:14px;padding:14px 0 4px}
+#erase-box{background:#fff0f5;padding:14px;border-radius:16px;color:#852443;font-size:14px;line-height:1.6;word-break:keep-all;margin-top:12px}
+#erase-box p{margin:0}
+#erase-confirm{background:#ad2851;color:#fff}
+.exhibition .corner.l{display:flex}
+@media(max-width:1150px){
+ #pager button span:not(#page-index){display:none}
+ #pager button{padding:0;width:37px}
+ #pager #pages-open{width:auto;min-width:52px;padding:0 8px}
+}
+@media(max-width:760px) and (min-height:541px){
+ body:not(.wall) #pager button{width:40px}
+ body:not(.wall) #pager #pages-open{width:auto;min-width:66px}
+ body:not(.wall) #pager #page-count{display:inline}
+}
+@media(max-width:535px){
+ #album-badge{display:none}
+ .corner.l{gap:5px}
+ .corner.l #demo-btn,.corner.l #album-open{padding:8px 10px;height:42px;gap:4px}
+ .corner.l #album-open .ico{margin-right:4px}
+}
+@media(max-width:365px){
+ .corner.l #demo-btn .ico,.corner.l #album-open .ico{display:none}
+ .corner.l #demo-btn,.corner.l #album-open{padding-inline:8px}
+ body:not(.wall) #pager #page-count{display:none}
+}
+@media(max-width:860px){
+ .wall #pager button{width:26px;height:32px;min-height:32px}
+ .wall #pager #pages-open{font-size:12px;min-width:37px;padding:0 4px}
+}
+@media(max-height:540px) and (max-width:760px) and (min-width:520px){
+ .exhibition #pager button{width:26px}
+ .exhibition #pager #pages-open{min-width:37px;padding:0 4px}
+ .exhibition:not(.wall) .dock .btn{width:39px;padding:0;gap:0}
+ .exhibition:not(.wall) .dock .btn span{display:none}
+}
+@media(max-width:350px){
+ .wall .dock{left:51%;gap:0}
+ .wall .dock .btn{width:29px}
+ .wall #motion-btn,.wall #fs-btn{width:33px}
+ .wall .corner.r{right:42px}
+ .wall #pager button{width:23px}
+ .wall #pager #pages-open{font-size:11px}
+}
 </style>
 </head>
 <body data-theme="idol">
@@ -551,8 +619,17 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
 
 <div class="corner l">
   <button id="demo-btn" type="button" class="chip glass"><svg class="ico"><use href="#i-play"/></svg>전시 미리 보기</button>
-  <label class="chip glass" id="demo-level" hidden>전시 예시<select id="demo-size" aria-label="예시 액자 수"><option value="1">1장</option><option value="3" selected>3장</option><option value="6">6장</option><option value="12">12장</option><option value="20">20장</option><option value="30">30장</option></select></label>
-  <span id="count" class="chip glass" role="status"></span></div>
+  
+    <button id="album-open" type="button" class="chip glass" aria-haspopup="dialog"><svg class="ico"><use href="#i-image"/></svg>전시 앨범<span id="album-badge"></span></button>
+  <nav class="glass" id="pager" aria-label="전시 페이지" hidden>
+    <button id="page-prev" type="button" aria-label="이전 페이지" title="이전 페이지"><svg class="ico" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg><span>이전 페이지</span></button>
+    <button id="pages-open" type="button" title="전시 앨범 열기" aria-haspopup="dialog"><span id="page-index"></span><span id="page-count"></span></button>
+    <button id="page-next" type="button" aria-label="다음 페이지" title="다음 페이지"><span>다음 페이지</span><svg class="ico" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </nav>
+  <span id="count" role="status" aria-live="polite"></span>
+  <span id="album-alert" role="status" hidden>임시 보관 중 · 창을 닫으면 사라져요</span>
+</div>
+
 <div class="corner r">
   <button class="btn btn-glass" id="theme-btn" type="button" aria-expanded="false" aria-controls="picker" aria-label="배경 바꾸기"><svg class="ico"><use href="#i-palette"/></svg><span class="lb">배경 바꾸기</span></button>
   <button class="btn btn-glass icon-btn" id="motion-btn" type="button" aria-label="움직임 멈추기"><svg class="ico"><use href="#i-pause"/></svg></button>
@@ -641,7 +718,7 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
           <button id="native-shot" class="btn btn-line" type="button" hidden>기본 카메라로 찍기</button>
           <button class="btn btn-text" id="retry" type="button" hidden>카메라 다시 연결하기</button>
         </div>
-        <p class="small">사진은 이 기기 안에서만 처리해요. 창을 닫거나 새로고침하면 모두 사라져요.</p>
+        <p class="small">띄운 사진의 원본과 보정본은 이 브라우저에 자동 저장돼요. 전시 앨범에서 삭제할 수 있어요.</p>
       </section>
       <section id="res-opts" hidden>
         <label class="sl" for="smooth"><span>매끈한 피부</span><input type="range" id="smooth" min="0" max="100" value="72"><output id="smooth-o" for="smooth">72</output></label>
@@ -658,6 +735,27 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
   <div class="lamp" id="b-lamp"></div>
 </dialog>
 
+<dialog id="album" class="help" aria-labelledby="album-title">
+  <button class="x dx" id="album-close" type="button" aria-label="앨범 닫기"><svg class="ico"><use href="#i-close"/></svg></button>
+  <h2 id="album-title">전시 앨범</h2>
+  <p id="album-total" class="lead"></p>
+  <div id="album-list"></div>
+  <div class="album-opts">
+    <label id="demo-level" hidden>예시 사진 수<select id="demo-size" aria-label="예시 액자 수"><option value="1">1장</option><option value="3" selected>3장</option><option value="6">6장</option><option value="12">12장</option><option value="13">13장</option><option value="20">20장</option><option value="25">25장</option><option value="30">30장</option></select></label>
+    <label for="album-size">한 페이지에 띄울 액자 <select id="album-size" aria-label="한 페이지에 띄울 액자 수"><option value="6">6장</option><option value="9">9장</option><option value="12" selected>12장</option><option value="16">16장</option><option value="20">20장</option><option value="30">30장</option></select></label>
+    <p id="album-rule" class="small" role="status">마지막 페이지가 차면 다음 사진부터 새 페이지에 띄워요. 이미 만든 페이지는 그대로 유지돼요.</p>
+  </div>
+  <p class="small" role="status" id="album-note"></p>
+  <button type="button" id="album-clear" hidden>앨범 전체 삭제</button>
+  <div id="erase-box" hidden>
+    <p id="erase-label">모든 페이지의 원본과 보정본을 지울까요? 삭제하면 되돌릴 수 없어요.</p>
+    <div class="two">
+      <button type="button" class="btn btn-line" id="erase-cancel">취소</button>
+      <button type="button" class="btn" aria-describedby="erase-label" id="erase-confirm">모두 삭제</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="help" class="help" aria-labelledby="help-t">
   <button class="x dx" id="help-close" type="button" aria-label="이용 방법 닫기"><svg class="ico"><use href="#i-close"/></svg></button>
   <h2 id="help-t">이렇게 찍어요</h2>
@@ -669,7 +767,7 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
     <li><b>최애를 골라 함께 띄워요</b>그룹이나 멤버 이름을 검색하세요. 미리 본 포즈는 함께 저장할 때 쓰고, 화면에서는 네 가지 동작이 반복돼요.</li>
     <li><b>무대 위를 돌아다니는 액자를 찾아보세요</b>최애가 액자를 따라다니며 하트와 꽃다발, 편지를 건네요. 사진이 늘어나면 화면에 맞춰 모든 액자의 크기가 바뀌어요. 액자를 누르면 아이돌을 바꾸거나 함께 저장할 수 있어요.</li>
   </ol>
-  <div class="box">간직할 사진은 새로고침하기 전에 저장해 주세요. 한 번에 30장까지 띄울 수 있어요. 전체 화면은 F 키로 켜고 꺼요. 포인터를 쓸 때는 화면을 한 번 클릭해 두면 버튼 신호가 잘 들어와요.</div>
+  <div class="box">기본 12장이 차면 다음 사진부터 새 페이지가 열려요. 화살표로 페이지를 넘기고 가운데 숫자를 눌러 전시 앨범을 여세요. 사진은 이 브라우저에 저장돼요. 전체 화면은 F 키로 켜고 꺼요. 포인터를 쓸 때는 화면을 한 번 클릭해 두면 버튼 신호가 잘 들어와요.</div>
   <button class="btn btn-dark" id="help-start" type="button" style="width:100%"><svg class="ico"><use href="#i-camera"/></svg>사진 찍기</button>
 </dialog>
 
@@ -680,7 +778,7 @@ body[data-theme=idol]:not(.exhibition) .gallery{display:none}
   <div class="dv"><img id="d-img" alt=""></div>
   <fieldset class="frames" id="d-frames" aria-label="액자 바꾸기"></fieldset>
   <button type="button" id="d-match" class="match-btn"><img alt="" hidden><span>함께할 아이돌을 골라요</span><b>아이돌 선택</b></button><p class="small" role="status" id="duo-note" hidden></p>
-  <div class="da"><button id="duo-save" class="btn btn-dark" type="button"><svg class="ico"><use href="#i-heart"/></svg>함께 저장</button><button class="btn btn-line" id="d-save" type="button"><svg class="ico"><use href="#i-download"/></svg><span>이 사진 저장</span></button><button class="btn btn-text" id="d-remove" type="button">화면에서 내리기</button></div>
+  <div class="da"><button id="duo-save" class="btn btn-dark" type="button"><svg class="ico"><use href="#i-heart"/></svg>함께 저장</button><button class="btn btn-line" id="d-save" type="button"><svg class="ico"><use href="#i-download"/></svg><span>이 사진 저장</span></button><button class="btn btn-text" id="d-remove" type="button">앨범에서 사진 삭제</button></div>
 </dialog>
 
 <dialog id="cast" class="cast" aria-labelledby="cast-title">
@@ -6567,7 +6665,7 @@ class SkyStage {
 /* ═════════════ 앱 ═════════════ */
 const $ = id => document.getElementById(id), body = document.body;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sleep = ms => new Promise(r => setTimeout(r, ms));
-const OUT_W = 1200, OUT_H = 1500, MAX_PHOTOS = 30, CARD_SCALE = .5;
+const OUT_W = 1200, OUT_H = 1500, CARD_SCALE = .5;
 const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 환경 */ } }};
 const sky = new SkyStage($('back'), $('live'), $('near'));
 const gallery = $('gallery'), booth = $('booth'), bVideo = $('b-video'), pVideo = $('p-video');
@@ -6575,6 +6673,333 @@ const state = {theme: 'idol', demo:0, photos: [], exhibition: false, paused: fal
 let boothStream = null, boothEp = 0, workEp = 0, renderEp = 0, pStream = null, pointerEp = 0, autoTimer = 0, sweep = 0, lastFocus = null, toastTimer = 0, undoRec = null, regTimer = 0, selected = null, view = 'framed';
 let cur = {orig: null, out: null, seed: .5};
 const live = () => state.photos.filter(p => !p.pending);
+// 이 포토부스 전용 보관함. 페이지 목록 조회 시에는 사진 원본을 읽지 않는다.
+const archiveDB = (() => {
+  const name = 'cghs-idol-pages-v1', stores = ['photos', 'items', 'settings'];
+  const key = 'album';
+  function run(names, mode, enqueue) {
+    return new Promise((resolve, reject) => {
+      let db, tx, req, done = false, result, cause;
+      let timer;
+      function watchdog(){
+        clearTimeout(timer);
+        timer = setTimeout(() => fail(new DOMException('기기 저장소 응답 시간이 초과됐어요.', 'TimeoutError')), 12000);
+      }
+      watchdog();
+      function finish(err, value) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        db?.close();
+        if (err) reject(err); else resolve(value);
+      }
+      function fail(err) {
+        if (done) return;
+        try { (tx || req?.transaction)?.abort(); } catch {}
+        finish(err || new Error('기기 저장소에 접근하지 못했어요.'));
+      }
+      try {
+        if (!globalThis.indexedDB) throw new Error('이 브라우저에서 사진을 보관할 수 없어요.');
+        req = globalThis.indexedDB.open(name, 1);
+      } catch (e) { fail(e); return; }
+      req.onblocked = () => fail(new Error('다른 창의 포토부스를 닫은 뒤 다시 시도해 주세요.'));
+      req.onerror = () => fail(req.error);
+      req.onupgradeneeded = () => {
+        if (done) { req.transaction.abort(); return; }
+        watchdog();
+        try {
+          for (const s of stores) {
+            if (!req.result.objectStoreNames.contains(s))
+              req.result.createObjectStore(s, s === 'settings' ? {} : {keyPath:'id'});
+          }
+        } catch (e) { fail(e); }
+      };
+      req.onsuccess = () => {
+        db = req.result;
+        if (done) { db.close(); return; }
+        watchdog();
+        db.onversionchange = () => db.close();
+        try {
+          tx = db.transaction(names, mode);
+          tx.onerror = e => { cause = e.target.error; };
+          tx.onabort = () => finish(cause || tx.error || new Error('사진 보관 작업이 중단됐어요.'));
+          tx.oncomplete = () => {
+            if (done) return;
+            try { finish(null, result?.()); } catch (e) { finish(e); }
+          };
+          // 한 트랜잭션에 요청을 모두 넣고, 쓰기가 완료된 뒤에만 성공으로 처리한다.
+          result = enqueue(s => tx.objectStore(s));
+        } catch (e) { fail(e); }
+      };
+    });
+  }
+  function putMeta(s, meta) {
+    if (meta !== undefined) s('settings').put(meta, key);
+  }
+  return {
+    async save(p, meta) {
+      const {orig, ret, card, ...item} = p;
+      return run(stores, 'readwrite', s => {
+        s('photos').put(p);
+        s('items').put(item);
+        putMeta(s, meta);
+      });
+    },
+    async remove(id, meta) {
+      return run(stores, 'readwrite', s => {
+        s('photos').delete(id);
+        s('items').delete(id);
+        putMeta(s, meta);
+      });
+    },
+    async clear() {
+      return run(stores, 'readwrite', s => {
+        for (const k of stores) s(k).clear();
+      });
+    },
+    async list() {
+      return run(['items', 'settings'], 'readonly', s => {
+        const items = s('items').getAll(), meta = s('settings').get(key);
+        return () => ({items: items.result.sort((a,b) => a.order - b.order), meta: meta.result ?? {}});
+      });
+    },
+    async fetch(ids) {
+      return run(['photos'], 'readonly', s => {
+        const photos = s('photos'), requests = ids.map(id => photos.get(id));
+        return () => requests.map(r => r.result ?? null);
+      });
+    },
+    async meta(meta) {
+      return run(['settings'], 'readwrite', s => { putMeta(s, meta); });
+    }
+  };
+})();
+
+/* 전시 앨범: 목록과 현재 페이지를 따로 읽어 오래된 사진은 메모리에 쌓이지 않게 한다. */
+const book = {rows:[], page:0, limit:12, order:0, demoPage:0, hot:new Map(), offline:false, saving:0, tail:Promise.resolve()};
+const pageKeys = () => [...new Set(book.rows.map(r=>r.page))].sort((a,b)=>a-b);
+const pageRows = n => book.rows.filter(r=>r.page===n);
+const albumMeta = () => ({serial:state.serial,limit:book.limit,order:book.order});
+const sizes = [6,9,12,16,20,30];
+function enqueueAlbum(task){
+  book.saving++;syncPager();
+  const next=book.tail.then(task).finally(()=>{book.saving--;syncPager()});
+  book.tail=next.catch(()=>{});
+  return next;
+}
+function photoSpec(){return {frame:this.frame,caption:this.name,seed:this.seed}}
+function fullRow(p){
+  const {id,page,order,time,frame,name,seed,pose,orig,ret}=p;
+  return {id,page,order,time,frame,name,seed,pose,orig,ret,idolIndex:idols.indexOf(p.idol),card:p.cardData};
+}
+function hydrate(row){
+  return {...row,idol:idols[row.idolIndex]||null,spec:photoSpec,cardData:row.card,card:URL.createObjectURL(row.card),pending:false};
+}
+const rowRef = ({id,page,order})=>({id,page,order});
+function releasePhotos(){
+  for(const p of state.photos) URL.revokeObjectURL(p.card);
+  state.photos=[];
+}
+async function writeRow(row){
+  try{
+    if(book.offline)throw Error();
+    await archiveDB.save(row,albumMeta());
+    book.hot.delete(row.id);
+  }catch{
+    book.hot.set(row.id,row);
+    toast('저장 공간이나 브라우저 설정을 확인해 주세요. 저장하지 못한 사진은 창을 닫으면 사라져요.');
+  }
+}
+function persistEdit(p){
+  return enqueueAlbum(async()=>{if(book.rows.some(r=>r.id===p.id))await writeRow(fullRow(p))});
+}
+async function restoreAlbum(){
+  try{
+    const {items,meta}=await archiveDB.list().catch(err=>{
+      if(err.name==='TimeoutError')return archiveDB.list();
+      throw err;
+    });
+    book.rows=items.map(rowRef);
+    book.limit=sizes.includes(meta.limit)?meta.limit:12;
+    book.order=Math.max(meta.order||0,items.at(-1)?.order||0);
+    state.serial=Math.max(meta.serial||0,state.serial);
+  }catch{
+    book.offline=true;
+    toast('자동 저장을 사용할 수 없어요. 필요한 사진은 개별 저장해 주세요.');
+  }
+  render();
+}
+async function loadPage(key,force=false){
+  if(!force&&book.page===key&&state.photos.length)return;
+  const ids=pageRows(key).map(r=>r.id), cold=ids.filter(id=>!book.hot.has(id));
+  const data=new Map(book.hot);
+  if(cold.length)for(const r of await archiveDB.fetch(cold))if(r)data.set(r.id,r);
+  if(ids.some(id=>!data.get(id)?.card))throw Error('Missing photo');
+  const page=ids.map(id=>hydrate(data.get(id)));
+  releasePhotos();state.photos=page;book.page=key;
+}
+function pageInfo(){
+  const keys=state.demo?Array.from({length:Math.ceil(state.demo/book.limit)},(_,i)=>i+1):pageKeys();
+  const pos=state.demo?book.demoPage:book.page?keys.indexOf(book.page):keys.length-1;
+  const count=state.demo?Math.min(book.limit,state.demo-book.limit*pos):pageRows(keys[pos]).length;
+  return {keys,pos,count};
+}
+function syncPager(){
+  const {keys,pos,count}=pageInfo(), total=book.rows.length;
+  const wait=book.saving>0||state.photos.some(p=>p.pending);
+  $('demo-btn').hidden=state.exhibition||!!total;
+  $('demo-btn').disabled=wait;
+  $('album-open').hidden=state.exhibition;
+  $('album-open').disabled=wait;
+  $('album-badge').textContent=wait?' · 준비 중':total?' · '+total+'장':' · '+book.limit+'장씩';
+  $('pager').hidden=!state.exhibition;
+  $('page-prev').disabled=wait||pos<=0;
+  $('page-next').disabled=wait||pos>=keys.length-1;
+  $('pages-open').disabled=wait;
+  $('page-index').textContent=(pos+1||1)+' / '+(keys.length||1);
+  $('page-count').textContent=' · '+count+'장';
+  $('pages-open').setAttribute('aria-label','전시 앨범 열기, '+(pos+1||1)+'페이지, 총 '+(keys.length||1)+'페이지, '+count+'장');
+  $('gallery-btn').hidden=!total;
+  $('gallery-btn').disabled=wait;
+  $('album-alert').hidden=!book.offline&&!book.hot.size;
+  $('count').textContent=(pos+1||1)+'페이지, 사진 '+count+'장, 전체 '+(state.demo||total)+'장';
+}
+function browsePage(key){
+  if(book.saving||!key||state.photos.some(p=>p.pending))return;
+  if(state.demo){
+    book.demoPage=key-1;$('album').close();render();return;
+  }
+  return enqueueAlbum(async()=>{
+    try{
+      await loadPage(key);
+      $('album').close();setExhibition(true);
+    }catch{
+      const msg='사진을 읽을 수 없어요. 다른 창에서 앨범이 바뀌었다면 새로고침해 주세요.';
+      if($('album').open)$('album-note').textContent=msg;else toast(msg);
+    }
+  });
+}
+function turnPage(step){
+  const {keys,pos}=pageInfo();browsePage(keys[pos+step]);
+}
+function showAlbum(){
+  const {keys,pos}=pageInfo();
+  $('album-title').textContent=state.demo?'전시 미리 보기':'전시 앨범';
+  $('album-total').textContent=keys.length?'총 '+keys.length+'페이지 · '+(state.demo||book.rows.length)+'장':'아직 띄운 사진이 없어요.';
+  $('album-size').value=String(book.limit);
+  $('album-size').disabled=!!state.demo;
+  $('demo-level').hidden=!state.demo;
+  $('album-list').replaceChildren();
+  const counts=new Map();
+  for(const r of book.rows)counts.set(r.page,(counts.get(r.page)||0)+1);
+  keys.forEach((key,i)=>{
+    const n=state.demo?Math.min(book.limit,state.demo-book.limit*i):counts.get(key);
+    const b=document.createElement('button'),txt=document.createElement('span');
+    b.type='button';b.textContent=(i+1)+'페이지';txt.textContent=n+'장'+(i===keys.length-1?' · 최신':'');b.append(txt);
+    if(i===pos)b.setAttribute('aria-current','page');
+    b.onclick=()=>browsePage(key);$('album-list').append(b);
+  });
+  $('album-note').textContent=state.demo?'예시 사진은 저장되지 않아요. 액자 수는 첫 화면의 전시 앨범에서 바꿀 수 있어요.':
+    book.offline?'이 브라우저에서 자동 저장을 사용할 수 없어요. 창을 닫으면 임시 사진이 사라져요.':
+    book.hot.size?'임시 사진 '+book.hot.size+'장은 새로고침하면 사라져요. 개별 저장해 주세요.':
+    '띄운 사진의 원본과 보정본은 이 기기의 같은 브라우저에 자동 저장돼요. 공용 기기에서는 행사 후 앨범을 비워 주세요.';
+  $('album-rule').hidden=!!state.demo;
+  $('album-rule').textContent='마지막 페이지가 차면 다음 사진부터 새 페이지에 띄워요. 이미 만든 페이지는 그대로 유지돼요.';
+  $('album-clear').hidden=!!state.demo||!book.rows.length;
+  $('erase-box').hidden=true;
+  openDialog($('album'));
+}
+async function setLimit(n){
+  if(!sizes.includes(n)||state.demo)return;
+  book.limit=n;
+  return enqueueAlbum(async()=>{
+    try{
+      if(book.offline)throw Error();
+      await archiveDB.meta(albumMeta());
+      $('album-rule').textContent='한 페이지에 '+n+'장씩 설정했어요. 기존 페이지는 그대로 두고 다음 사진부터 적용해요.';
+    }catch{$('album-rule').textContent='이 창에서만 '+n+'장씩 적용돼요. 설정을 저장하지 못했어요.'}
+  });
+}
+async function clearAlbum(){
+  if($('erase-box').hidden||state.demo||book.saving||state.busy)return;
+  return enqueueAlbum(async()=>{
+    try{
+      if(!book.offline)await archiveDB.clear();
+      releasePhotos();book.hot.clear();book.rows=[];book.page=book.order=state.serial=0;
+      book.limit=12;undoRec=null;
+      $('spot-img').removeAttribute('src');$('d-img').removeAttribute('src');
+      $('album').close();setExhibition(false);toast('모든 페이지의 사진을 삭제했어요.');
+    }catch{$('album-note').textContent='전체 삭제에 실패했어요. 브라우저의 저장 설정을 확인한 뒤 다시 시도해 주세요.'}
+  });
+}
+async function makeCard(src,p){return toBlob(renderFramed(src,p.spec(),CARD_SCALE),'image/webp',.92)}
+function putPhoto(r,name,frame,seed){
+  return enqueueAlbum(async()=>{
+    try{
+      await fonts;
+      const last=pageKeys().at(-1)||1;
+      const page=pageRows(last).length+(undoRec?.page===last?1:0)>=book.limit?last+1:last;
+      const p={id:crypto.randomUUID?.()||Date.now()+'-'+Math.random(),page,order:book.order+1,name,frame,seed,idol:r.idol||null,pose:r.pose??1,time:Date.now(),pending:true,spec:photoSpec};
+      [p.orig,p.ret,p.cardData]=await Promise.all([toBlob(r.orig,'image/jpeg',.95),toBlob(r.out,'image/jpeg',.96),makeCard(r.out,p)]);
+      await loadPage(page);
+      p.card=URL.createObjectURL(p.cardData);
+      state.demo=0;book.order=p.order;book.rows.push(rowRef(p));state.photos.push(p);
+      await writeRow(fullRow(p));
+      if(page!==last)p.notice=pageKeys().length+'페이지를 열었어요. 이전 페이지 버튼으로 다시 볼 수 있어요.';
+      if(!state.exhibition)setExhibition(true);else render();
+      chain=chain.then(()=>spotlight(p)).catch(()=>{p.pending=false;render(p.id)});
+      return true;
+    }catch{toast('사진을 띄우지 못했어요. 다시 시도해 주세요.');return false}
+  });
+}
+function changeFrame(f){
+  const p=find();if(!p)return;
+  return enqueueAlbum(async()=>{
+    if(!state.photos.includes(p))return;
+    let bmp;
+    try{
+      bmp=await createImageBitmap(p.ret);
+      const blob=await makeCard(bmp,{...p,frame:f}),old=p.card;
+      p.frame=f;p.cardData=blob;p.card=URL.createObjectURL(blob);
+      render();if(view==='framed'&&find()===p)$('d-img').src=p.card;
+      URL.revokeObjectURL(old);
+      await writeRow(fullRow(p));
+    }catch{setPick('dframe',p.frame);toast('액자를 바꾸지 못했어요. 다시 시도해 주세요.')}
+    finally{bmp?.close()}
+  });
+}
+function removeSelected(){
+  const p=find();if(!p)return;
+  $('detail').close();
+  return enqueueAlbum(async()=>{
+    if(!state.photos.includes(p))return;
+    try{
+      if(!book.offline)await archiveDB.remove(p.id,albumMeta());
+    }catch{toast('사진을 삭제하지 못했어요. 저장 설정을 확인해 주세요.');return}
+    undoRec=fullRow(p);book.hot.delete(p.id);
+    book.rows=book.rows.filter(r=>r.id!==p.id);
+    state.photos=state.photos.filter(q=>q!==p);URL.revokeObjectURL(p.card);
+    if(!state.photos.length){
+      book.page=0;
+      const keys=pageKeys(),key=keys.filter(n=>n<p.page).at(-1)||keys[0];
+      if(key)try{await loadPage(key)}catch{}
+    }
+    if(!state.photos.length)setExhibition(false);else render();
+    toast('앨범에서 사진 한 장을 삭제했어요.',true);
+  });
+}
+function undoPhoto(){
+  if(!undoRec)return;
+  const row=undoRec;undoRec=null;
+  return enqueueAlbum(async()=>{
+    await writeRow(row);
+    book.rows.push(rowRef(row));book.rows.sort((a,b)=>a.order-b.order);
+    state.demo=0;
+    try{await loadPage(row.page,true);setExhibition(true);if(!book.hot.size)toast('사진을 원래 페이지에 다시 띄웠어요.')}
+    catch{toast('앨범에서 복원한 사진을 확인해 주세요.')}
+  });
+}
+
 const toBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), type, q));
 const canvasOf = buf => { const c = newCanvas(OUT_W, OUT_H); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), OUT_W, OUT_H), 0, 0); return c; };
 const fonts = document.fonts?.load ? Promise.all([document.fonts.load('80px "Booth Hand"', '오늘 A1'), document.fonts.load('40px "Booth Title"', '오늘의 우리')]).catch(() => {}) : Promise.resolve();
@@ -6875,7 +7300,7 @@ class Roamer{
         r={el,p,vx:Math.cos(angle),vy:Math.sin(angle),rot:(seed('r')-.5)*11,sp:.84+.27*seed('s'),ph:seed('p')*20,x:innerWidth*(.18+.64*seed('x')),y:innerHeight*(.2+.6*seed('y')),hold:0};
         this.bind(r);this.recs.set(p.id,r);
       }
-      r.i=k;
+      r.i=k;r.p=p;
       const img=r.el.firstChild;if(img.src!==p.card)img.src=p.card;
       r.el.setAttribute('aria-label',p.ph?p.idol.group+' '+p.name+' 미리 보기':p.name+' 사진 크게 보기'+(p.idol?' · '+p.idol.name:''));
       if(p.id===arrival){r.x=innerWidth/2;r.y=innerHeight*.47;r.ph=1.12;r.vx=.89;r.vy=.44}
@@ -7152,7 +7577,7 @@ function acceptCast(action){
   if(mode==='preview'){presetIdol={idol:sel,pose};openBooth();return}
   if(mode==='detail'){
     const p=find();if(!p)return;
-    p.idol=sel;p.pose=pose;renderMatch('d',sel);showView(view);render();
+    p.idol=sel;p.pose=pose;persistEdit(p);renderMatch('d',sel);showView(view);render();
     if(sel)toastDuo('');
     return;
   }
@@ -7230,15 +7655,13 @@ function render(arrival) {
   const list=state.demo&&blanks.length?Array.from({length:state.demo},(_,j)=>{
     const p=blanks[j%blanks.length],idol=idols[(j*7+3)%idols.length];
     return {id:'demo'+j,demo:true,ph:true,card:p.card,idol,name:idol.name,pose:j%3+1}
-  }):live();
-  $('demo-btn').hidden=state.exhibition||!!state.photos.length;
-  $('demo-level').hidden=!state.demo;
-  $('count').hidden=!!state.demo||!$('demo-btn').hidden;
+  }).slice(book.demoPage*book.limit,(book.demoPage+1)*book.limit):live();
+  syncPager();
   if(!state.pointer)$('more-btn').querySelector('span').textContent=state.demo?'사진 찍기':'한 장 더 찍기';
   syncWall();
   if (state.exhibition) roamer.sync(list, arrival, 'exhibit');
   else { const n = state.theme==='idol'?0:innerWidth<=760 && !(innerWidth/innerHeight>1.46&&innerHeight<=540) ? (innerHeight<=540?0:2) : 4; roamer.sync(blanks.slice(0,n), null, 'landing'); }
-  const n = list.length; $('count').innerHTML = n ? `함께한 사진 ${n}장${state.exhibition ? '<span class="more"> · 액자를 끌어 보세요</span>' : ''}` : '첫 사진을 기다리고 있어요'; $('gallery-btn').hidden = !live().length; applyMotion();
+  applyMotion();
 }
 function setExhibition(v) { if(!v)state.demo=0; if (!v && state.pointer) stopPointer(); state.exhibition = v; body.classList.toggle('exhibition', v); $('hero').hidden = v; $('dock').hidden = !v; render(); }
 function applyMotion() {
@@ -7329,7 +7752,7 @@ function handSequence() {
 
 const handCam=(()=>{
   const gate=handSequence(),size=480,canvas=newCanvas(size,size),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const msg={loading:'손 인식 준비 중…',ready:'한 손을 활짝 펴 주세요!',opening:'손바닥이 보여요!',armed:'좋아요! 이제 주먹을 쥐어요',count:'손을 내리고 웃어 주세요!',problem:'손 인식 대신 버튼으로 찍어 주세요',off:'손으로 찍기 꺼짐',full:'사진 한 장을 먼저 내려 주세요'};
+  const msg={loading:'손 인식 준비 중…',ready:'한 손을 활짝 펴 주세요!',opening:'손바닥이 보여요!',armed:'좋아요! 이제 주먹을 쥐어요',count:'손을 내리고 웃어 주세요!',problem:'손 인식 대신 버튼으로 찍어 주세요',off:'손으로 찍기 꺼짐'};
   let mode='',worker=null,seq=0,timer=0,watch=0,prev=-1,stateName='',frameAt=0;
   function note(code){
     if(!mode||stateName===code)return;
@@ -7360,7 +7783,7 @@ const handCam=(()=>{
     if(!allowed()||v.readyState<2||!v.videoWidth||!v.videoHeight||v.paused){
       gate.reset();note('ready');later(240);return;
     }
-    if(mode==='p'&&state.photos.length>=MAX_PHOTOS){gate.reset();note('full');later(500);return}
+
     if(v.currentTime===prev){later(55);return}
     prev=v.currentTime;frameAt=performance.now();
     try{
@@ -7474,16 +7897,9 @@ function rerender() {
   const ep=++renderEp; $('b-match').disabled=$('publish').disabled=$('b-save').disabled=true;
   reTimer = setTimeout(async () => {  $('busy').hidden = false; $('publish').disabled = $('b-save').disabled = true; try { const r = await engine('render', opts()); if (ep !== renderEp || !booth.open) return; cur.out = canvasOf(r.out); compose(); } catch { showErr('스타일을 바꾸지 못했어요. 다시 시도해 주세요.'); } finally { if (ep === renderEp) { $('b-match').disabled=false; $('busy').hidden = true; $('publish').disabled = $('b-save').disabled = false; } } }, 140);
 }
-async function cardUrl(src, p) { return URL.createObjectURL(await toBlob(renderFramed(src, p.spec(), CARD_SCALE), 'image/webp', .92)); }
-async function putPhoto(r, name, frame, seed) {
-  if (state.photos.length >= MAX_PHOTOS) return false; await fonts;
-  const p = {id: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`, name, frame, seed, idol:r.idol||null, pose:r.pose??1, time: Date.now(), pending: true, spec() { return {frame: this.frame, caption: this.name, seed: this.seed}; }}; state.photos.push(p);
-  try{[p.orig, p.ret, p.card] = await Promise.all([toBlob(r.orig, 'image/jpeg', .95), toBlob(r.out, 'image/jpeg', .96), cardUrl(r.out,p)]);}catch(e){state.photos=state.photos.filter(q=>q!==p); toast('액자를 만들지 못했어요. 다시 시도해 주세요.');return false}
-  if (!state.exhibition) setExhibition(true); chain = chain.then(() => spotlight(p)).catch(() => { p.pending = false; render(p.id); }); return true;
-}
-const FULL = `사진 ${MAX_PHOTOS}장이 가득 찼어요. 떠 있는 사진을 눌러 한 장 내린 뒤 다시 시도해 주세요.`;
+
 async function publish() {
-  if (!cur.out || $('publish').disabled) return; cancelAuto(); if (state.photos.length >= MAX_PHOTOS) { showErr(FULL); return; }
+  if (!cur.out || $('publish').disabled) return; cancelAuto();
   const r = cur, name = $('caption').value.trim() || `오늘의 우리 ${state.serial + 1}`, f = pickedFrame(); if (!$('caption').value.trim()) state.serial++; cur = {orig: null, out: null}; booth.close(); if(!(await putPhoto(r,name,f,r.seed))){cur=r;openDialog(booth);showResult();setBoothStar(r.idol,r.pose);showErr('액자를 만들지 못했어요. 다시 시도해 주세요.')}
 }
 
@@ -7495,7 +7911,7 @@ async function spotlight(p) {
   const star=$('spot-star');if(p.idol){star.src=p.idol.poses[p.pose];star.style.setProperty('--flip',p.idol.left[p.pose]?'1':'-1');star.alt=p.idol.name}
   else{star.removeAttribute('src');star.alt=''}
   s.hidden = false; s.classList.remove('out'); void s.offsetWidth; s.classList.add('on'); if (!state.paused) sky.burst(innerWidth / 2, innerHeight * .46);
-  await new Promise(res => { const t = setTimeout(res, 1980); s.onclick = () => { clearTimeout(t); res(); }; }); s.onclick = null; s.classList.add('out'); p.pending = false; if (state.photos.includes(p)) render(p.id); await sleep(520); s.classList.remove('on', 'out'); s.hidden = true;
+  await new Promise(res => { const t = setTimeout(res, 1980); s.onclick = () => { clearTimeout(t); res(); }; }); s.onclick = null; s.classList.add('out'); p.pending = false; if (state.photos.includes(p)) render(p.id); await sleep(520); s.classList.remove('on', 'out'); s.hidden = true; if(p.notice&&!book.hot.size&&book.page===p.page)toast(p.notice);
 }
 
 /* ── 포인터 촬영 ── */
@@ -7513,7 +7929,7 @@ async function startPointer(auto = false) { if(state.demo)setExhibition(false);
 }
 function stopPointer() { handCam.detach('p');pointerEp++; state.pointer = state.busy = false; cancelReg(); pStream = stopStream(pStream); pVideo.srcObject = null; $('big').replaceChildren(); $('lamp').classList.remove('on'); pointerUI(); }
 async function pointerShoot(byHand=false) {
-  if (!state.pointer || state.busy) return; if (!pStream || !pVideo.videoWidth) { pStatus('카메라가 아직 연결되지 않았어요. 잠시 기다리거나 포인터 촬영을 다시 켜 주세요.'); return; } if (state.photos.length >= MAX_PHOTOS) { pStatus(FULL); return; }
+  if (!state.pointer || state.busy) return; if (!pStream || !pVideo.videoWidth) { pStatus('카메라가 아직 연결되지 않았어요. 잠시 기다리거나 포인터 촬영을 다시 켜 주세요.'); return; }
   handCam.shooting('p',byHand);const ep = pointerEp, alive = () => ep === pointerEp && state.pointer; state.busy = true; pointerUI();
   try {
     if ($('p-timer').checked) { for (let k = 3; k > 0; k--) { if (!alive()) return; $('big').innerHTML = `<span>${k}</span>`; await sleep(950); } $('big').replaceChildren(); }
@@ -7524,7 +7940,7 @@ async function pointerShoot(byHand=false) {
       const choice=await new Promise(resolve=>{waitingRemote=resolve;openCast('remote',null,sample.toDataURL('image/webp',.9))});
       if(!alive())return;Object.assign(r,choice);
     }else{r.idol=pick(idols);r.pose=1}
-    if (await putPhoto(r, `오늘의 우리 ${++state.serial}`, f, Math.random())) pStatus(!pStream?'촬영을 계속하려면 포인터 촬영을 껐다가 다시 켜 주세요.':r.found ? `${state.photos.length}번째 사진이 떠올랐어요. 다음 표정을 찍어 볼까요?` : '얼굴을 찾지 못해 색감만 다듬었어요. 점선 안에서 정면을 봐 주세요.'); else pStatus(FULL);
+    if (await putPhoto(r, `오늘의 우리 ${++state.serial}`, f, Math.random())) pStatus(!pStream?'촬영을 계속하려면 포인터 촬영을 껐다가 다시 켜 주세요.':r.found ? `${book.rows.length}번째 사진이 떠올랐어요. 다음 표정을 찍어 볼까요?` : '얼굴을 찾지 못해 색감만 다듬었어요. 점선 안에서 정면을 봐 주세요.'); else pStatus('사진을 띄우지 못했어요. 다시 시도해 주세요.');
   } catch { if (alive()) pStatus('사진을 만들지 못했어요. 얼굴을 가운데에 맞추고 다시 눌러 주세요.'); }
   finally { $('big').replaceChildren(); if (ep === pointerEp) { state.busy = false; pointerUI();handCam.start('p'); } }
 }
@@ -7533,9 +7949,8 @@ function cancelReg() { clearTimeout(regTimer); state.registering = false; $('p-b
 /* ── 크게 보기, 원본 보기, 저장 ── */
 const find = () => state.photos.find(p => p.id === selected); let shown = '';
 function showView(v) { const p = find(); if (!p) return; view = v; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v))); const im = $('d-img'); if (shown) URL.revokeObjectURL(shown); shown = v === 'framed' ? '' : URL.createObjectURL(p[v]); im.src = shown || p.card; im.className = v === 'framed' ? '' : 'plain'; im.alt = `${p.name} ${{framed: '액자', ret: '보정', orig: '원본'}[v]} 사진`; $('d-frames').hidden=v!=='framed';$('d-match').hidden=v!=='framed';$('duo-save').hidden=v!=='framed'||!p.idol;toastDuo(''); }
-function openDetail(id) { selected = id; const p = find(); if (!p) return; $('d-title').textContent = p.name; renderMatch('d',p.idol); setPick('dframe', p.frame); showView('framed'); openDialog($('detail')); }
-async function changeFrame(f) { const p = find(); if (!p) return; p.frame = f; const bmp = await createImageBitmap(p.ret), old = p.card; p.card = await cardUrl(bmp, p); bmp.close(); render(); if (view === 'framed' && find() === p) $('d-img').src = p.card; setTimeout(() => URL.revokeObjectURL(old), 4000); }
-function removeSelected() { const i = state.photos.findIndex(p => p.id === selected); if (i < 0) return; undoRec = {item: state.photos[i], i}; state.photos.splice(i, 1); $('detail').close(); if (!live().length) setExhibition(false); else render(); toast('사진을 화면에서 내렸어요.', true); }
+function openDetail(id) { if(book.saving)return; selected = id; const p = find(); if (!p) return; $('d-title').textContent = p.name; renderMatch('d',p.idol); setPick('dframe', p.frame); showView('framed'); openDialog($('detail')); }
+
 function saveBlob(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name.replace(/[\\/:*?"<>|]/g, ' ').trim(); body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('사진을 저장했어요. 다운로드 폴더를 확인해 주세요.'); }
 async function saveView() { const p = find(); if (!p) return; try { if (view === 'framed') { const b = await createImageBitmap(p.ret), c = renderFramed(b, p.spec(), 1); b.close(); saveBlob(await toBlob(c, 'image/png'), `${p.name} 액자.png`); } else saveBlob(p[view], `${p.name} ${view === 'ret' ? '보정' : '원본'}.jpg`); } catch { toast('저장하지 못했어요. 다시 눌러 주세요.'); } }
 async function loadFile(file) {
@@ -7548,15 +7963,33 @@ async function loadFile(file) {
 /* ── 연결 ── */
 const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
 booth.addEventListener('close', () => {presetIdol=null;workEp++; renderEp++; stopBooth(); cancelAuto(); clearTimeout(reTimer); cancelAnimationFrame(sweep); $('b-lamp').classList.remove('on'); $('proc').hidden = $('vcount').hidden = $('busy').hidden = true; $('shutter').disabled = true; $('b-match').disabled = $('b-upload').disabled = $('publish').disabled = $('b-save').disabled = false; });
-for (const d of [booth, $('help'), $('detail')]) d.addEventListener('close', () => { applyMotion();if (lastFocus?.isConnected) lastFocus.focus({preventScroll: true}); });
-on('demo-btn','click',()=>{
-  if(state.exhibition||state.photos.length)return;
-  state.demo=Number($('demo-size').value);setExhibition(true);
+for (const d of [booth, $('help'), $('detail'), $('album')]) d.addEventListener('close', () => { applyMotion();if (lastFocus?.isConnected) lastFocus.focus({preventScroll: true}); });
+on('album-open','click',showAlbum);
+on('pages-open','click',showAlbum);
+on('page-prev','click',()=>turnPage(-1));
+on('page-next','click',()=>turnPage(1));
+on('album-close','click',()=>$('album').close());
+on('album-size','change',()=>setLimit(Number($('album-size').value)));
+on('album-clear','click',()=>{
+  $('album-clear').hidden=true;$('erase-box').hidden=false;$('erase-cancel').focus();
 });
-on('demo-size','change',()=>{if(state.demo){state.demo=Number($('demo-size').value);render()}});
+on('erase-cancel','click',()=>{
+  $('erase-box').hidden=true;$('album-clear').hidden=false;$('album-clear').focus();
+});
+on('erase-confirm','click',clearAlbum);
+on('demo-btn','click',()=>{
+  if(state.exhibition||book.rows.length)return;
+  state.demo=Number($('demo-size').value);book.demoPage=0;setExhibition(true);
+});
+on('demo-size','change',()=>{
+  if(!state.demo)return;
+  state.demo=Number($('demo-size').value);
+  book.demoPage=Math.ceil(state.demo/book.limit)-1;$('album').close();render();
+});
+
 on('shoot-btn', 'click', openBooth); on('help-start', 'click', () => { $('help').close(); openBooth(); }); on('more-btn', 'click', () => state.pointer ? pointerShoot() : openBooth());
 for (const id of ['pointer-btn', 'dock-pointer']) on(id, 'click', () => { if (state.pointer) { stopPointer(); if (!live().length) setExhibition(false); toast('포인터 촬영을 껐어요.'); } else startPointer(); });
-on('home-btn', 'click', () => setExhibition(false)); on('brand', 'click', () => setExhibition(false)); on('gallery-btn', 'click', () => setExhibition(true)); on('help-btn', 'click', () => openDialog($('help'))); on('help-close', 'click', () => $('help').close());
+on('home-btn', 'click', () => setExhibition(false)); on('brand', 'click', () => setExhibition(false)); on('gallery-btn', 'click', () => browsePage(book.page||pageKeys().at(-1))); on('help-btn', 'click', () => openDialog($('help'))); on('help-close', 'click', () => $('help').close());
 // 브라우저 전체 화면을 사용할 수 없을 때도 전시 공간을 확보한다.
 let wideView=false;
 function refreshView(){
@@ -7597,8 +8030,9 @@ let capTimer = 0; on('caption', 'input', () => { cancelAuto(); clearTimeout(capT
 on('publish', 'click', publish); on('b-save', 'click', async () => { if (!cur.out) return; cancelAuto(); const name = $('caption').value.trim() || '오늘의 우리'; saveBlob(await toBlob(renderFramed(cur.out, {frame: pickedFrame(), caption: name, seed: cur.seed}, 1), 'image/png'), `${name} 액자.png`); });
 on('retake','click',()=>{cancelAuto();clearTimeout(reTimer);$('b-match').disabled=$('publish').disabled=$('b-save').disabled=false;workEp++; renderEp++; cur = {orig: null, out: null}; setStep('capture'); startBoothCam(); });
 for (const id of ['b-sound', 'p-sound']) on(id, 'change', e => { state.sound = $('b-sound').checked = $('p-sound').checked = e.target.checked; });
+on('detail','close',()=>{if(shown)URL.revokeObjectURL(shown);shown='';$('d-img').removeAttribute('src')});
 on('detail-close', 'click', () => $('detail').close()); on('d-remove', 'click', removeSelected); on('d-save', 'click', saveView); document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-on('undo', 'click', () => { if (!undoRec) return; state.photos.splice(Math.min(undoRec.i, state.photos.length), 0, undoRec.item); undoRec = null; if (!state.exhibition) setExhibition(true); else render(); toast('사진을 다시 띄웠어요.'); });
+on('undo','click',undoPhoto);
 on('p-toggle', 'click', () => { const o = $('p-live').hidden; $('p-live').hidden = !o;if(o)handCam.start('p');else handCam.detach('p'); $('p-toggle').setAttribute('aria-expanded', String(o)); $('p-toggle').textContent = o ? '미리보기 접기' : '미리보기 펼치기'; if(roamer.recs.size){roamer.layout();roamer.paint(0)} focusStage(); });
 for (const id of ['p-filter', 'p-frame', 'p-timer', 'p-light','p-choose']) on(id, 'change', focusStage);
 on('p-bind', 'click', () => { cancelReg(); state.registering = true; $('p-bind').textContent = '지금 포인터 버튼을 눌러 주세요'; $('p-note').textContent = '15초 안에 눌러 주세요. Esc를 누르면 취소돼요.'; focusStage(); regTimer = setTimeout(() => { if (state.registering) cancelReg(); }, 15000); });
@@ -7616,20 +8050,23 @@ document.addEventListener('keydown', e => {
   const shot = key === 'PageDown' || key === 'PageUp' || (state.key && key === state.key);
   if (booth.open) { if (!$('v-cap').hidden && shot) { e.preventDefault(); shoot(true); } return; } if (document.querySelector('dialog[open]')) return;
   if(wideView&&key==='Escape'){wideView=false;refreshView();return}
+  if(state.exhibition&&!state.pointer&&!shot&&['ArrowLeft','ArrowRight'].includes(key)){
+    e.preventDefault();turnPage(key==='ArrowLeft'?-1:1);return;
+  }
   if(!shot && e.code==='KeyF'){ e.preventDefault();$('fs-btn').click();return; }
   if(t?.id==='demo-size')return;
   if ((key === 'Enter' || key === 'Space') && t?.closest('button,a,input')) return; if (!KEYS.has(key) && !shot) return; if (!state.pointer && !shot) return;
   e.preventDefault(); const now = Date.now(); if (now - state.lastPress < 700) return; state.lastPress = now; if (state.pointer) pointerShoot(); else startPointer(true);
 }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { handCam.detach();if (state.pointer && pStream) { pStream = stopStream(pStream); pVideo.srcObject = null; if(!waitingRemote){pointerEp++;state.busy=false;} pStatus('화면을 떠나 있는 동안 카메라를 껐어요. 포인터 촬영을 껐다가 다시 켜 주세요.'); pointerUI(); } if (booth.open && boothStream) { workEp++; stopBooth();$('b-upload').disabled=false; $('shutter').disabled = true; $('vcount').hidden = true; camMsg('카메라를 쉬게 해 두었어요. 다시 연결해 주세요.'); $('retry').hidden = false; } } applyMotion(); });
-addEventListener('pagehide', () => { handCam.detach();stopBooth(); stopStream(pStream); }); addEventListener('beforeunload', e => { if (state.photos.length) e.preventDefault(); });
+addEventListener('pagehide', () => { handCam.detach();stopBooth(); stopStream(pStream); }); addEventListener('beforeunload', e => { if (book.hot.size||book.saving) {e.preventDefault();e.returnValue=''} });
 
 for (const [id, f] of Object.entries(FRAMES)) $('p-frame').append(new Option(f.name, id));
 buildFramePick($('frames'), 'frame', () => { frameTouched = true; if (cur.out) { cancelAuto(); compose(); setCmp(Number($('cmp').value)); } }); buildFramePick($('d-frames'), 'dframe', changeFrame);
 for(const im of [stageWide,stageTall]) im.addEventListener('load',()=>{
   if(state.theme==='idol'&&sky.id==='idol'&&(innerWidth/innerHeight<1.01)===(im===stageTall))sky.rebuild()
 },{once:true});
-setTheme(store.get('photobooth-idol-scene') || 'idol', true); render(); homeCards(); setTimeout(() => faceFinder.warm(), 2500);
+setTheme(store.get('photobooth-idol-scene') || 'idol', true); render(); const bookReady=enqueueAlbum(restoreAlbum); homeCards(); setTimeout(() => faceFinder.warm(), 2500);
 
 })();
 </script>
